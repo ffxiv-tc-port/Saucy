@@ -227,14 +227,12 @@ public class GoldSaucerGateSettings
     public bool GateRewardWindowAutoClose { get; set; } = true;
 
     public bool CliffhangerAutoMovement { get; set; }
-    /// <summary>拆成炸彈避讓圈／目標標靶圈之前的共用半徑；現在只用來推兩個新欄位的初值，保留以相容舊設定檔。</summary>
-    public float AirForceBombAvoidRadius { get; set; } = 134f;
 
-    /// <summary>炸彈避讓圈半徑（像素，距離 20 米時）；null＝舊設定檔沒有這一欄，載入時由舊共用半徑＋10 推出。</summary>
-    public float? AirForceBombCircleRadius { get; set; }
+    /// <summary>炸彈避讓圈半徑（像素，距離 20 米時）。</summary>
+    public float? AirForceBombCircleRadius { get; set; } = AirForceBombCircleDefault;
 
-    /// <summary>目標標靶圈半徑（像素，距離 20 米時）；null＝舊設定檔沒有這一欄，載入時由舊共用半徑－10 推出。</summary>
-    public float? AirForceTargetCircleRadius { get; set; }
+    /// <summary>目標標靶圈半徑（像素，距離 20 米時）。</summary>
+    public float? AirForceTargetCircleRadius { get; set; } = AirForceTargetCircleDefault;
 
     /// <summary>同一個畫面點（40 像素內）兩次開槍的最短間隔（毫秒），夾在 100～2000。</summary>
     public int AirForceSamePointShotIntervalMs { get; set; } = 500;
@@ -242,29 +240,17 @@ public class GoldSaucerGateSettings
     public const int AirForceSamePointShotIntervalMinMs = 100;
     public const int AirForceSamePointShotIntervalMaxMs = 2000;
 
-    public const float AirForceRadiusSplitOffset = 10f;
+    /// <summary>新安裝的值＝拆欄位前共用半徑出廠值 134 的＋10／－10（與拆欄位時新安裝寫進設定檔的值相同）。</summary>
+    public const float AirForceBombCircleDefault = 144f;
+    public const float AirForceTargetCircleDefault = 124f;
     public const float AirForceBombCircleMin = 40f;
     public const float AirForceTargetCircleMin = 20f;
     public const float AirForceCircleMax = 500f;
 
-    public float BombCircleRadius() =>
-        AirForceBombCircleRadius ?? Math.Clamp(AirForceBombAvoidRadius + AirForceRadiusSplitOffset, AirForceBombCircleMin, AirForceCircleMax);
+    /// <summary>設定檔裡是 null（手改過）時用出廠值，不讓載入失敗。</summary>
+    public float BombCircleRadius() => AirForceBombCircleRadius ?? AirForceBombCircleDefault;
 
-    public float TargetCircleRadius() =>
-        AirForceTargetCircleRadius ?? Math.Clamp(AirForceBombAvoidRadius - AirForceRadiusSplitOffset, AirForceTargetCircleMin, AirForceCircleMax);
-
-    /// <summary>載入時呼叫：新欄位不存在就從使用者目前的共用半徑推一次並寫回。回傳有沒有補。</summary>
-    public bool MigrateAirForceCircleRadii()
-    {
-        if (AirForceBombCircleRadius != null && AirForceTargetCircleRadius != null)
-        {
-            return false;
-        }
-
-        AirForceBombCircleRadius ??= BombCircleRadius();
-        AirForceTargetCircleRadius ??= TargetCircleRadius();
-        return true;
-    }
+    public float TargetCircleRadius() => AirForceTargetCircleRadius ?? AirForceTargetCircleDefault;
     public float CliffhangerBombBlastRadiusGuess { get; set; } = 2.6f;
     public float CliffhangerBombDisplaySeconds { get; set; } = 2.3f;
 
