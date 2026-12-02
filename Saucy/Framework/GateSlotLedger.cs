@@ -13,10 +13,13 @@ namespace Saucy.Framework;
 /// 本檔契約：只在 framework 執行緒呼叫；只讀，不改任何 GATE 行為。導演、背包都當幀重取、判空，不跨幀保存原生指標。
 /// 寫帳時刻：時段開始滿 6 分鐘後，且已離開場上／GATE 副本／區域切換滿 10 秒（讓獎勵入帳）；到時段結束還沒寫就在下一時段開始時補寫。
 /// 整個時段都沒到過金碟遊樂場或 GATE 副本的不寫。原因欄是推斷：記錄到的事件優先，否則依類型與設定推。
+/// 不記帳的狀態另用 <c>[GATE帳狀態]</c> 前綴只寫轉換：開著定時自動報名、離開金碟後第一個時段結束寫一行，回到金碟再寫一行。
 /// </remarks>
 internal static unsafe class GateSlotLedger
 {
     private const string Prefix = "[Saucy] [GATE帳] ";
+
+    private const string StatePrefix = "[Saucy] [GATE帳狀態] ";
 
     private const uint MgpItemId = 29;
 
@@ -81,6 +84,11 @@ internal static unsafe class GateSlotLedger
 
     private static bool tickFaulted;
 
+    /// <summary>已寫過「不記帳」那行、還沒寫「恢復記帳」。</summary>
+    private static bool awayAnnounced;
+
+    private static uint lastTerritory;
+
     /// <summary>每幀由插件主迴圈呼叫；自己吞例外（只記一次），不讓同一個 Update 裡後面的處理被跳過。</summary>
     public static void Tick()
     {
@@ -127,6 +135,11 @@ internal static unsafe class GateSlotLedger
                 Write(forced: true);
             }
 
+            if (slotOpen && !relevant)
+            {
+                AnnounceAwayIfNeeded();
+            }
+
             BeginSlot(currentSlot, now);
         }
 
@@ -154,15 +167,24 @@ internal static unsafe class GateSlotLedger
             startMgp = ReadMgp();
         }
 
-        if (territory != 0 && !territories.Contains(territory))
+        if (territory != 0)
         {
-            territories.Add(territory);
+            lastTerritory = territory;
+            if (!territories.Contains(territory))
+            {
+                territories.Add(territory);
+            }
         }
 
         var inGateDuty = GateDirector.InGateDuty;
         if (territory == SaucerTerritory || inGateDuty)
         {
             relevant = true;
+            if (awayAnnounced)
+            {
+                awayAnnounced = false;
+                Svc.Log.Information(StatePrefix + $"回到金碟遊樂園（區域 {territory}），恢復記帳");
+            }
         }
 
         var gate = GateDirector.GetCurrentGate();
@@ -191,6 +213,24 @@ internal static unsafe class GateSlotLedger
         {
             Write(forced: false);
         }
+    }
+
+    // 整個時段沒登入過就不寫，等下一個有觀察到的時段，區域才有值。
+    private static void AnnounceAwayIfNeeded()
+    {
+        if (awayAnnounced || territories.Count == 0 || !AnyScheduledJoinEnabled())
+        {
+            return;
+        }
+
+        awayAnnounced = true;
+        Svc.Log.Information(StatePrefix + $"{slotStart:HH:mm} 時段起不在金碟遊樂園，之後的時段不記帳（區域 {lastTerritory}）；回到金碟遊樂園會再寫一行恢復記帳");
+    }
+
+    private static bool AnyScheduledJoinEnabled()
+    {
+        var gates = C.GoldSaucerGates;
+        return gates.AirForceAutoJoin || gates.WindBlowsAutoJoin || gates.SliceIsRightAutoJoin || gates.CliffhangerAutoJoin;
     }
 
     private static void BeginSlot(DateTime start, DateTime now)
@@ -251,9 +291,11 @@ internal static unsafe class GateSlotLedger
             : (endMgp - startMgp).ToString("+#,0;-#,0;0");
 
         var joined = sawOnStage || sawGateDuty || joinInteracted;
+        var passingThrough = sawJoinMinute && !inSaucerDuringJoin && gateTypes.Count == 0;
         var joinDetail = sawGateDuty ? "是（進了 GATE 副本）"
             : sawOnStage ? "是（在場上）"
             : joined ? "是（跟報名 NPC 互動過，沒看到上場）"
+            : passingThrough ? "否（路過）"
             : "否";
 
         var sb = new StringBuilder(Prefix);
