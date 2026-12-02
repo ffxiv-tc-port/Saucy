@@ -50,7 +50,7 @@ internal static class GateEmergencyHold
         return hourStart.AddMinutes(10 + (20 * n));
     }
 
-    /// <summary>每幀呼叫：到期（且不在 GATE 場上、不在副本型 GATE 裡）就解除；在金碟遊樂場或副本型 GATE 裡就暫停已啟用的 GATE 模組。</summary>
+    /// <summary>每幀呼叫：到期（且不在 GATE 場上、不在副本型 GATE 裡）就解除；在金碟遊樂園或副本型 GATE 裡就暫停已啟用的 GATE 模組。</summary>
     public static void Tick()
     {
         if (holdUntil is not { } until)

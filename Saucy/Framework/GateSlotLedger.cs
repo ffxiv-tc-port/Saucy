@@ -12,7 +12,7 @@ namespace Saucy.Framework;
 /// <remarks>
 /// 本檔契約：只在 framework 執行緒呼叫；只讀，不改任何 GATE 行為。導演、背包都當幀重取、判空，不跨幀保存原生指標。
 /// 寫帳時刻：時段開始滿 6 分鐘後，且已離開場上／GATE 副本／區域切換滿 10 秒（讓獎勵入帳）；到時段結束還沒寫就在下一時段開始時補寫。
-/// 整個時段都沒到過金碟遊樂場或 GATE 副本的不寫。原因欄是推斷：記錄到的事件優先，否則依類型與設定推。
+/// 整個時段都沒到過金碟遊樂園或 GATE 副本的不寫。原因欄是推斷：記錄到的事件優先，否則依類型與設定推。
 /// 不記帳的狀態另用 <c>[GATE帳狀態]</c> 前綴只寫轉換：開著定時自動報名、離開金碟後第一個時段結束寫一行，回到金碟再寫一行。
 /// </remarks>
 internal static unsafe class GateSlotLedger
@@ -341,7 +341,7 @@ internal static unsafe class GateSlotLedger
         }
         else if (!inSaucerDuringJoin)
         {
-            reasons.Add("報名那一分鐘不在金碟遊樂場");
+            reasons.Add("報名那一分鐘不在金碟遊樂園");
         }
         else if (vnavMissingDuringJoin)
         {

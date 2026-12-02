@@ -516,7 +516,7 @@ public unsafe class UIReaderTriadCardList : IUIReader
     }
 
     /// <summary>
-    /// 每次使用時重新取得金碟遊樂場 agent,取不到回 <c>null</c>。
+    /// 每次使用時重新取得金碟遊樂園 agent,取不到回 <c>null</c>。
     /// </summary>
     /// <remarks>
     /// 🔴 這裡的用途包含<b>寫入</b>(EditDeckSelectedPage / EditDeckSelectedCardIndex),寫到過期位址不會擲例外、也不會有任何徵兆;而 AccessViolationException 在 .NET Core 是corrupted-state exception,try/catch 一樣攔不到。所以只能靠「每次重查」,不能靠例外隔離。
