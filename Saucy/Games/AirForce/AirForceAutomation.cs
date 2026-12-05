@@ -30,7 +30,6 @@ public static unsafe class AirForceAutomation
 {
     private static DateTime? rewardWindowUntilUtc;
     private static bool wasInDuty;
-    private static readonly System.Collections.Generic.Dictionary<ulong, byte> lastEventState = [];
 
     // After a shot is fired at a target, skip it for a window so the loop moves on to a different
     // target instead of re-aiming/re-firing at the same one repeatedly.
@@ -113,8 +112,6 @@ public static unsafe class AirForceAutomation
         {
             wasInDuty = true;
             rewardWindowUntilUtc = null;
-
-            LogEventStateChanges();
 
             // Bomb avoid radius must scale with distance — a bomb close to camera fills a much
             // bigger area of the screen than the exact same bomb far away, so a flat pixel radius
@@ -302,34 +299,7 @@ public static unsafe class AirForceAutomation
             wasInDuty = false;
             rewardWindowUntilUtc = DateTime.UtcNow.AddMinutes(2);
             samePointShots.Reset();
-        }
-    }
-
-    /// <summary>
-    /// Diagnostic aid: prints to chat whenever a known target's EventState value changes, with a
-    /// timestamp/name/distance, so you don't have to freeze-frame the Debug panel to catch the
-    /// moment a target visibly becomes shootable — just watch the chat log afterward and compare
-    /// against what you remember seeing.
-    /// </summary>
-    private static void LogEventStateChanges()
-    {
-        if (!EzThrottler.Throttle("Saucy.AirForce.EventStateLog", 100))
-        {
-            return;
-        }
-
-        foreach (var x in Svc.Objects.OfType<IEventObj>().Where(x => x.BaseId.EqualsAny<uint>(
-            2009678, 2009676, 2009677, 2009679, 2015180, 2015179, 2015178, 2015183)))
-        {
-            var current = x.AnimationId();
-            if (lastEventState.TryGetValue(x.GameObjectId, out var previous) && previous == current)
-            {
-                continue;
-            }
-
-            lastEventState[x.GameObjectId] = current;
-            Svc.Chat.Print($"[Saucy][AF1診斷] {DateTime.Now:HH:mm:ss.fff} {x.Name} ({x.BaseId}) " +
-                            $"EventState {previous}→{current} dist={Player.DistanceTo(x):F1}");
+            recentlyFiredAtUtc.Clear();
         }
     }
 
