@@ -1,16 +1,9 @@
 using ECommons.Automation;
-using ECommons.Automation.UIInput;
 using ECommons.Throttlers;
 using ECommons.UIHelpers.AddonMasterImplementations;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using System;
-using System.Collections.Generic;
-using System.Text.RegularExpressions;
-using static ECommons.GenericHelpers;
-using AddonSetupArgs = Dalamud.Game.Addon.Lifecycle.AddonArgTypes.AddonSetupArgs;
-using AgentId = FFXIVClientStructs.FFXIV.Client.UI.Agent.AgentId;
-using ValueType = FFXIVClientStructs.FFXIV.Component.GUI.ValueType;
 
 namespace Saucy.Framework;
 

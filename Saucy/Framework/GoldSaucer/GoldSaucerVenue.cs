@@ -1,5 +1,4 @@
 using Lumina.Excel.Sheets;
-using Saucy.TripleTriad;
 using System;
 using System.Collections.Generic;
 using System.Numerics;

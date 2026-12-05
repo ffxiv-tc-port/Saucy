@@ -1,6 +1,4 @@
 using FFXIVClientStructs.FFXIV.Component.GUI;
-using Saucy.Framework.UI;
-using Saucy.TripleTriad.Utils;
 
 namespace Saucy.TripleTriad.UI;
 

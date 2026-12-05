@@ -5,7 +5,6 @@ using ECommons.GameHelpers;
 using ECommons.ImGuiMethods;
 using Saucy.Framework;
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 using static Saucy.Framework.ImGuiScopes;
 namespace Saucy.LeapOfFaith;

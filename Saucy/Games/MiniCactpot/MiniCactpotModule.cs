@@ -1,8 +1,6 @@
 using Dalamud.Game.Addon.Lifecycle;
 using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
-using ECommons.Automation;
 using ECommons.Automation.NeoTaskManager;
-using ECommons.LanguageHelpers;
 using ECommons.Throttlers;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Component.GUI;
@@ -11,11 +9,7 @@ using Saucy.Framework.GoldSaucer;
 using Saucy.IPC;
 using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using static ECommons.GenericHelpers;
-using AgentId = FFXIVClientStructs.FFXIV.Client.UI.Agent.AgentId;
-using ConditionFlag = Dalamud.Game.ClientState.Conditions.ConditionFlag;
-using ValueType = FFXIVClientStructs.FFXIV.Component.GUI.ValueType;
 
 namespace Saucy.MiniCactpot;
 

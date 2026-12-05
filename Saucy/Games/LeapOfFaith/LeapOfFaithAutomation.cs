@@ -4,7 +4,6 @@ using Dalamud.Game.ClientState.Objects.Types;
 using ECommons.GameHelpers;
 using ECommons.Throttlers;
 using Saucy.Framework;
-using Saucy.IPC;
 using System;
 using System.Linq;
 using System.Numerics;

@@ -1,7 +1,4 @@
-using Dalamud.Game.ClientState.Objects.Types;
 using ECommons.GameHelpers;
-using ECommons.LanguageHelpers;
-using Saucy.Framework.GoldSaucer;
 using Saucy.IPC;
 using System;
 using System.Collections.Generic;

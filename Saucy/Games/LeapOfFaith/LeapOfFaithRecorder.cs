@@ -1,7 +1,6 @@
 using Dalamud.Game.ClientState.Objects.Enums;
 using ECommons.GameHelpers;
 using ECommons.Throttlers;
-using Saucy.Framework;
 using System;
 using System.Collections.Generic;
 using System.IO;

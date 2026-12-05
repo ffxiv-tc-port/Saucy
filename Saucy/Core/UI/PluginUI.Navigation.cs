@@ -1,6 +1,5 @@
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility.Raii;
-using ECommons.GameHelpers;
 using ECommons.LanguageHelpers;
 using Saucy.Framework.GoldSaucer;
 using Saucy.IPC;

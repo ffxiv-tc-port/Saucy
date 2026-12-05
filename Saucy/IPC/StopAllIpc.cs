@@ -3,7 +3,6 @@ using Saucy.Framework;
 using Saucy.Framework.GoldSaucer;
 using Saucy.JumboCactpot;
 using Saucy.MiniCactpot;
-using Saucy.TripleTriad;
 using System;
 using System.Collections.Generic;
 using System.Threading;

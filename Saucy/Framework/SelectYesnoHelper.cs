@@ -8,9 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using static ECommons.GenericHelpers;
-using AddonSetupArgs = Dalamud.Game.Addon.Lifecycle.AddonArgTypes.AddonSetupArgs;
 using AgentId = FFXIVClientStructs.FFXIV.Client.UI.Agent.AgentId;
-using ValueType = FFXIVClientStructs.FFXIV.Component.GUI.ValueType;
 
 namespace Saucy.Framework;
 

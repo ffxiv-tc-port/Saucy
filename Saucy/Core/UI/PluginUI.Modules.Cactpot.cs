@@ -1,18 +1,7 @@
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility.Raii;
-using ECommons.GameHelpers;
-using ECommons.ImGuiMethods;
 using ECommons.LanguageHelpers;
-using FFXIVClientStructs.FFXIV.Client.Game;
-using Saucy.AirForce;
-using Saucy.Cliffhanger;
-using Saucy.Framework;
-using Saucy.IPC;
-using Saucy.LeapOfFaith;
-using Saucy.OtherGames;
 using System;
-using System.Collections.Generic;
-using System.Numerics;
 using JumboNumberPlan = Saucy.JumboCactpot.JumboCactpotNumberPlan;
 namespace Saucy;
 

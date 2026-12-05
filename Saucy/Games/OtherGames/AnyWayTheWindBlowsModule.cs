@@ -3,8 +3,6 @@ using Dalamud.Interface.Utility.Raii;
 using ECommons.GameHelpers;
 using ECommons.ImGuiMethods;
 using Saucy.Framework;
-using Saucy.IPC;
-using System;
 using System.Numerics;
 using static Saucy.Framework.ImGuiScopes;
 namespace Saucy.OtherGames;

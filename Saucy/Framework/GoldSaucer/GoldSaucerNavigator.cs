@@ -8,7 +8,6 @@ using Lumina.Excel.Sheets;
 using Saucy.IPC;
 using Saucy.JumboCactpot;
 using Saucy.MiniCactpot;
-using Saucy.TripleTriad;
 using System;
 using System.Numerics;
 using LuminaMap = Lumina.Excel.Sheets.Map;
