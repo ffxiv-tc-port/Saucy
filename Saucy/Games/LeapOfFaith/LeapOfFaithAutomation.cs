@@ -28,7 +28,51 @@ internal static unsafe class LeapOfFaithDetection
         return false;
     }
 
-    public static bool IsActive => Svc.Condition[ConditionFlag.BoundByDuty56] && HasLeapOfFaithObjects();
+    /// <summary>台服「登高跳跳樂大挑戰」的 ContentFinderCondition 只對應這三個區域。</summary>
+    private static bool IsKnownTerritory => (uint)Svc.ClientState.TerritoryType is 792 or 899 or 1098;
+
+    /// <summary>不在已知區域時的備援掃描間隔：上一次沒掃到才節流（掃到了就每幀看，離場邊緣不延遲）。</summary>
+    private const long FallbackScanIntervalMs = 1000;
+
+    private static DateTime cachedFrameUtc;
+    private static bool cachedActive;
+    private static long lastFallbackScanMs;
+
+    /// <summary>登高跳跳樂正在進行（場上有終點或仙人掌獎盃）。同一幀只算一次；只在 framework 執行緒讀。</summary>
+    /// <remarks>已知區域每幀掃（副本很小）；其他副本只在備援時每秒掃一次，不再每幀整張掃。</remarks>
+    public static bool IsActive
+    {
+        get
+        {
+            if (!Svc.Condition[ConditionFlag.BoundByDuty56])
+            {
+                return false;
+            }
+
+            var frame = Svc.Framework.LastUpdateUTC;
+            if (frame == cachedFrameUtc)
+            {
+                return cachedActive;
+            }
+
+            cachedFrameUtc = frame;
+            if (IsKnownTerritory || cachedActive)
+            {
+                cachedActive = HasLeapOfFaithObjects();
+                return cachedActive;
+            }
+
+            var now = Environment.TickCount64;
+            if (lastFallbackScanMs != 0 && now - lastFallbackScanMs < FallbackScanIntervalMs)
+            {
+                return false;
+            }
+
+            lastFallbackScanMs = now;
+            cachedActive = HasLeapOfFaithObjects();
+            return cachedActive;
+        }
+    }
 }
 
 /// <summary>
