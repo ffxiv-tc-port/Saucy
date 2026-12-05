@@ -144,6 +144,10 @@ public static unsafe partial class SelectYesnoHelper
         return !string.IsNullOrWhiteSpace(text) && PromptContainsAny(text, ArcadeDoubleDownMarkers);
     }
 
+    /// <summary>同 <see cref="LooksLikeArcadeDoubleDownPrompt"/>，給 PreSetup 讀到的內文（<see cref="ReadSetupPrompt"/>）用。</summary>
+    public static bool LooksLikeArcadeDoubleDownText(string prompt) =>
+        !string.IsNullOrWhiteSpace(prompt) && PromptContainsAny(prompt, ArcadeDoubleDownMarkers);
+
     /// <summary>確認框的內文。給診斷與「用資料表文字比對」的呼叫端用。</summary>
     public static string GetPrompt(AddonSelectYesno* yesno) =>
         yesno == null ? string.Empty : GetPromptText(yesno) ?? string.Empty;

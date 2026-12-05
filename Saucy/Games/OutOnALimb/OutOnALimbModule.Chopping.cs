@@ -294,6 +294,17 @@ public unsafe partial class OutOnALimbModule
             return;
         }
 
+        if (!IsClaimedYesno((nint)yesno, YieldKind.DoubleDown))
+        {
+            if (EzThrottler.Throttle(YesnoThrottleKey, YesnoThrottleMs))
+            {
+                Svc.Log.Information("[OutOnALimb] double-down prompt left alone: it was not claimed from YesAlready when it opened");
+                LastAction = "挑戰翻倍確認框不是 Saucy 先請 YesAlready 讓開的那一扇，交給你自己決定";
+            }
+
+            return;
+        }
+
         if (!EzThrottler.Throttle(YesnoThrottleKey, YesnoThrottleMs))
         {
             return;
@@ -308,12 +319,20 @@ public unsafe partial class OutOnALimbModule
 
         if (keepPlaying)
         {
-            SelectYesnoHelper.PressYes(yesno);
+            if (SelectYesnoHelper.PressYes(yesno))
+            {
+                ConsumeYesnoClaim();
+            }
+
             LastAction = $"續戰（剩餘 {seconds}秒）";
         }
         else
         {
-            SelectYesnoHelper.PressNo(yesno);
+            if (SelectYesnoHelper.PressNo(yesno))
+            {
+                ConsumeYesnoClaim();
+            }
+
             LastAction = "時間不足，本輪收工";
         }
     }

@@ -216,6 +216,7 @@ public unsafe partial class OutOnALimbModule : Module
     public override void Enable()
     {
         SubscribeUpdate(OnUpdate);
+        RegisterYieldListeners();
         Svc.Chat.ChatMessageHandled += OnChatMessage;
         Svc.Chat.ChatMessageUnhandled += OnChatMessage;
         gaugeLooksPerSwing = true;
@@ -227,6 +228,7 @@ public unsafe partial class OutOnALimbModule : Module
     public override void Disable()
     {
         UnsubscribeUpdate();
+        UnregisterYieldListeners();
         Svc.Chat.ChatMessageHandled -= OnChatMessage;
         Svc.Chat.ChatMessageUnhandled -= OnChatMessage;
         ResetRoundState();

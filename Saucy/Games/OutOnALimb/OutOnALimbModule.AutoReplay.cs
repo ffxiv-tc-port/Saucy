@@ -53,10 +53,25 @@ public unsafe partial class OutOnALimbModule
         // 有些機台會先跳一層選單。
         if (SelectStringHelper.TryGetArcadeMenu(out var menu))
         {
+            if ((nint)menu != claimedMenu)
+            {
+                if (EzThrottler.Throttle(ReplayPromptDiagThrottleKey, ReplayPromptDiagThrottleMs))
+                {
+                    Svc.Log.Information("[OutOnALimb] auto-replay left the arcade menu alone: it was not claimed from YesAlready when it opened");
+                    LastAction = "連續遊玩：選單不是 Saucy 先請 YesAlready 讓開的那一扇，沒有動作";
+                }
+
+                return;
+            }
+
             if (SelectStringHelper.IsArcadeYesnoMenu(menu) &&
                 EzThrottler.Throttle(ReplayMenuThrottleKey, ReplayMenuThrottleMs))
             {
-                SelectStringHelper.TrySelectYesEntry(menu);
+                if (SelectStringHelper.TrySelectYesEntry(menu))
+                {
+                    claimedMenu = nint.Zero;
+                }
+
                 LastAction = "連續遊玩：選單已選「是」";
                 Svc.Log.Information($"[OutOnALimb] auto-replay selected the arcade start menu entry " +
                                     $"({AutoReplayGamesDone}/{cap})");
@@ -87,6 +102,7 @@ public unsafe partial class OutOnALimbModule
 
         if (ObjectHelper.TryInteractWithObject(machine, ReplayInteractThrottleKey))
         {
+            lastMachineInteractMs = Environment.TickCount64;
             LastAction = $"連續遊玩：正在跟機台互動（已完成 {AutoReplayGamesDone}/{cap} 局）";
         }
     }
@@ -125,12 +141,28 @@ public unsafe partial class OutOnALimbModule
             return;
         }
 
+        if (!IsClaimedYesno((nint)yesno, YieldKind.PlayConfirm))
+        {
+            if (EzThrottler.Throttle(ReplayPromptDiagThrottleKey, ReplayPromptDiagThrottleMs))
+            {
+                Svc.Log.Information("[OutOnALimb] auto-replay left the arcade prompt alone: it was not claimed from YesAlready when it opened");
+                LastAction = "連續遊玩：確認框不是 Saucy 先請 YesAlready 讓開的那一扇，沒有動作";
+            }
+
+            return;
+        }
+
         if (!EzThrottler.Throttle(ReplayYesThrottleKey, ReplayYesThrottleMs))
         {
             return;
         }
 
         var pressed = SelectYesnoHelper.PressYes(yesno);
+        if (pressed)
+        {
+            ConsumeYesnoClaim();
+        }
+
         LastAction = pressed
             ? $"連續遊玩：開始第 {AutoReplayGamesDone + 1} 局"
             : "連續遊玩：認出確認框但按不下去";
