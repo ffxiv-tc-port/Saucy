@@ -142,6 +142,14 @@ internal sealed class StopAllIpc : IDisposable
             }
         });
         Step("孤樹無援連續遊玩", () => limb?.StopAutoReplay($"停止全部自動化（{label}）"));
+        Step("仙人微彩交棒 Questionable", () =>
+        {
+            var mini = global::Saucy.Saucy.ModuleManager?.GetModule<MiniCactpotModule>();
+            if (mini?.CancelQuestionableHandOff($"急停（{label}）") == true)
+            {
+                stopped.Add("仙人微彩交棒 Questionable 的待辦");
+            }
+        });
 
         DateTime? holdUntil = null;
         Step("壓住 GATE 時段", () => holdUntil = GateEmergencyHold.Begin(DateTime.Now));

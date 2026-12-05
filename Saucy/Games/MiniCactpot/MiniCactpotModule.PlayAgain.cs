@@ -114,8 +114,34 @@ public unsafe partial class MiniCactpotModule
         }
     }
 
+    /// <summary>急停用：清掉還沒發出的交棒；回傳原本有沒有排著。只在 framework 執行緒呼叫。</summary>
+    public bool CancelQuestionableHandOff(string reason)
+    {
+        if (handOffArmedUtc == null)
+        {
+            return false;
+        }
+
+        handOffArmedUtc = null;
+        handOffFirstTryUtc = null;
+        Log($"取消交棒給 Questionable：{reason}");
+        return true;
+    }
+
     private void TickQuestionableHandOff()
     {
+        if (handOffArmedUtc == null)
+        {
+            return;
+        }
+
+        // 急停壓住期間直接取消，不留到解除後才發：急停之後另一個插件突然開始整串自動化是意外。
+        if (GateEmergencyHold.IsHeld)
+        {
+            CancelQuestionableHandOff("急停壓住中");
+            return;
+        }
+
         if (handOffArmedUtc is not { } armedUtc || DateTime.UtcNow < armedUtc)
         {
             return;
