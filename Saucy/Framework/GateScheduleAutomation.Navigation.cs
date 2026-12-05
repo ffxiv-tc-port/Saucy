@@ -14,7 +14,8 @@ internal static unsafe partial class GateScheduleAutomation
     /// <summary>Public so the Event Coordinator panel's "立即移動至最近的" button can trigger the
     /// same nearest-spot navigation immediately, without waiting for the :55/:15/:35 window.
     /// Returns true once interacted (or nothing usable to navigate to).</summary>
-    public static bool NavigateToNearestCoordinator()
+    /// <param name="scheduled">true＝:55／:15／:35 時段排程呼叫：出發前先讓位給 Saucy 自己的流程與對話／事件（見 <see cref="ScheduledDepartureBlock"/>）。</param>
+    public static bool NavigateToNearestCoordinator(bool scheduled = false)
     {
         if (!Player.Available || C.GoldSaucerGates.EventCoordinatorSpots.Count == 0)
         {
@@ -27,12 +28,50 @@ internal static unsafe partial class GateScheduleAutomation
             .OrderBy(s => Vector3.Distance(playerPos, new Vector3(s.X, s.Y, s.Z)))
             .FirstOrDefault();
 
-        return nearest != null && NavigateAndInteractCoordinator(nearest);
+        return nearest != null && NavigateAndInteractCoordinator(nearest, scheduled);
+    }
+
+    /// <summary>時段排程出發前的讓位判斷：回原因＝這個時段不出發；null＝可以出發。換區中另外處理（只是這一幀先不出發）。</summary>
+    /// <remarks>只看 Saucy 自己的流程與遊戲狀態；別的插件（例如 Lifestream）在忙時照舊由 <see cref="Lifestream.TryAbortForeignBeforeOwnMove"/> 處理。</remarks>
+    internal static string? ScheduledDepartureBlock()
+    {
+        if (GoldSaucerNavigator.IsActive)
+        {
+            return "金碟導航進行中";
+        }
+
+        if (global::Saucy.TripleTriad.TriadMapNavigation.IsNavigationActive)
+        {
+            return "九宮幻卡 NPC 導航進行中";
+        }
+
+        if (global::Saucy.MiniCactpot.MiniCactpotAutoPlay.IsActive)
+        {
+            return "仙人微彩自動遊玩進行中";
+        }
+
+        if (global::Saucy.JumboCactpot.JumboCactpotAutoTalk.IsActive)
+        {
+            return "仙人仙彩自動對話進行中";
+        }
+
+        return GateNpcNavigation.IsOccupied() ? "你在對話、事件或過場中" : null;
+    }
+
+    private static bool IsBetweenAreas =>
+        Svc.Condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.BetweenAreas] ||
+        Svc.Condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.BetweenAreas51];
+
+    private static void SkipCoordinatorWindow(string reason)
+    {
+        coordinatorSkippedUtcTicks = DateTime.UtcNow.Ticks;
+        coordinatorSteer.Reset();
+        Svc.Log.Information($"[Saucy] 活動解說員自動靠近：{reason}，這個時段（到 {DateTime.Now:HH:mm}:59）不出發");
     }
 
     /// <summary>Walks toward the spot and interacts once in range. Returns true once interacted
     /// (or the spot/vnavmesh isn't usable), false while still en route.</summary>
-    private static bool NavigateAndInteractCoordinator(GateNpcSpot spot)
+    private static bool NavigateAndInteractCoordinator(GateNpcSpot spot, bool scheduled = false)
     {
         if (!Vnavmesh.IsInstalled || !spot.Recorded)
         {
@@ -83,6 +122,17 @@ internal static unsafe partial class GateScheduleAutomation
 
         if (!Vnavmesh.IsMoving())
         {
+            if (scheduled && IsBetweenAreas)
+            {
+                return false;
+            }
+
+            if (scheduled && ScheduledDepartureBlock() is { } blocked)
+            {
+                SkipCoordinatorWindow(blocked);
+                return false;
+            }
+
             Lifestream.TryAbortForeignBeforeOwnMove("活動解說員自動靠近");
             if (Vnavmesh.TryMoveTo(destination, false, GateNpcNavigation.CloseRange))
             {

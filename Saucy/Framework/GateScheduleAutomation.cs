@@ -56,6 +56,9 @@ internal static unsafe partial class GateScheduleAutomation
     /// <summary>最近一次真的跟活動解說員互動到時站的位置；null＝這個時段還沒互動到，或已判定過。</summary>
     private static Vector3? coordinatorTalkPosition;
 
+    /// <summary>這個時段因為 Saucy 自己的流程或對話／事件而不出發的時刻（UTC ticks，只在記憶體）；0＝沒有。</summary>
+    private static long coordinatorSkippedUtcTicks;
+
     private static bool IsCoordinatorWindowLocked() =>
         IsInSameWindowMinute(C.GoldSaucerGates.LastCoordinatorTeleportUtcTicks, DateTime.UtcNow.Ticks);
 
@@ -196,7 +199,8 @@ internal static unsafe partial class GateScheduleAutomation
             else if (C.GoldSaucerGates.EventCoordinatorAutoNavigate &&
                 !HasHandledRecently(C.GoldSaucerGates.LastCoordinatorHandledUtcTicks) &&
                 !IsCoordinatorWindowLocked() &&
-                NavigateToNearestCoordinator())
+                !IsInSameWindowMinute(coordinatorSkippedUtcTicks, DateTime.UtcNow.Ticks) &&
+                NavigateToNearestCoordinator(scheduled: true))
             {
                 MarkCoordinatorHandled();
             }
