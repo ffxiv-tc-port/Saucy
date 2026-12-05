@@ -57,12 +57,29 @@ internal sealed class StopAllIpc : IDisposable
     }
 
     /// <summary>停下全部自動化並壓住目前的 GATE 時段。<c>/saucy stop</c> 與本端點共用。只在 framework 執行緒呼叫。</summary>
-    /// <returns>壓到幾點；停的途中擲例外時回 null（已寫 Error）。</returns>
+    /// <returns>壓到幾點；開始壓住那一步擲例外時回 null。</returns>
+    /// <remarks>每個停止點各自包例外（比照卸載用的停止）：前面一點擲例外，後面的停止點與壓住照樣執行；擲例外的點各寫一行 Error，並列在急停那一行。</remarks>
     internal static DateTime? StopNow(string label)
     {
-        try
+        var stopped = new List<string>();
+        var failed = new List<string>();
+
+        void Step(string name, Action action)
         {
-            var stopped = new List<string>();
+            try
+            {
+                action();
+            }
+            catch (Exception ex)
+            {
+                failed.Add(name);
+                Svc.Log.Error(ex, $"[Saucy] 急停（{label}）：停止「{name}」時發生例外，其餘停止點照常執行");
+            }
+        }
+
+        global::Saucy.OutOnALimb.OutOnALimbModule? limb = null;
+        Step("偵測執行中的自動化", () =>
+        {
             if (TriadRunSession.ModuleEnabled)
             {
                 stopped.Add("九宮幻卡自動對戰");
@@ -98,33 +115,36 @@ internal sealed class StopAllIpc : IDisposable
                 stopped.Add("登高跳跳樂提早退出");
             }
 
-            var limb = global::Saucy.Saucy.ModuleManager?.GetModule<global::Saucy.OutOnALimb.OutOnALimbModule>();
+            limb = global::Saucy.Saucy.ModuleManager?.GetModule<global::Saucy.OutOnALimb.OutOnALimbModule>();
             if (limb?.AutoReplayRunning == true)
             {
                 stopped.Add("孤樹無援連續遊玩");
             }
+        });
 
-            // 無論旗標如何都走一次：每個停止點都是冪等的，而且只收自己發起的導航與 AI。
-            TriadRunSession.StopAllAutomation(announce: false);
-            GoldSaucerNavigator.Cancel();
-            MiniCactpotAutoPlay.Cancel();
-            JumboCactpotAutoTalk.Cancel();
+        // 無論旗標如何都走一次：每個停止點都是冪等的，而且只收自己發起的導航與 AI。
+        Step("九宮幻卡自動化", () => TriadRunSession.StopAllAutomation(announce: false));
+        Step("金碟導航", () => GoldSaucerNavigator.Cancel());
+        Step("仙人微彩自動遊玩", () => MiniCactpotAutoPlay.Cancel());
+        Step("仙人仙彩自動對話", () => JumboCactpotAutoTalk.Cancel());
+        Step("GATE 手動觸發", () =>
+        {
             if (GateScheduleAutomation.CancelManualTriggers())
             {
                 stopped.Add("GATE 手動觸發的移動／報名");
             }
+        });
+        Step("孤樹無援連續遊玩", () => limb?.StopAutoReplay($"停止全部自動化（{label}）"));
 
-            limb?.StopAutoReplay($"停止全部自動化（{label}）");
-            var holdUntil = GateEmergencyHold.Begin(DateTime.Now);
-            var what = stopped.Count == 0 ? "沒有偵測到執行中的自動化（各停止點仍走過一次）" : "已停止 " + string.Join("、", stopped);
-            Svc.Log.Information($"[Saucy] 收到急停（{label}）：{what}；GATE 定時流程與 GATE 模組壓到 {holdUntil:HH:mm} 不自動重新開始（手動按開始即解除）。");
-            return holdUntil;
-        }
-        catch (Exception ex)
-        {
-            Svc.Log.Error(ex, $"[Saucy] 急停（{label}）時發生例外");
-            return null;
-        }
+        DateTime? holdUntil = null;
+        Step("壓住 GATE 時段", () => holdUntil = GateEmergencyHold.Begin(DateTime.Now));
+        var what = stopped.Count == 0 ? "沒有偵測到執行中的自動化（各停止點仍走過一次）" : "已停止 " + string.Join("、", stopped);
+        var hold = holdUntil is { } until
+            ? $"GATE 定時流程與 GATE 模組壓到 {until:HH:mm} 不自動重新開始（手動按開始即解除）"
+            : "沒能壓住 GATE 時段";
+        var failures = failed.Count == 0 ? "" : $"；擲例外的停止點：{string.Join("、", failed)}";
+        Svc.Log.Information($"[Saucy] 收到急停（{label}）：{what}；{hold}{failures}。");
+        return holdUntil;
     }
 
     public void Dispose()
