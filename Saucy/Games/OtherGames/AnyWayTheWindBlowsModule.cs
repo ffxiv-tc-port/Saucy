@@ -22,7 +22,6 @@ public class AnyWayTheWindBlows : Module
         UnsubscribeUpdate();
         Svc.PluginInterface.UiBuilder.Draw -= Draw;
         WindBlowsGateMovement.ReleaseIfOwned();
-        PreciseMovement.SetDesiredDirection(null);
         GateNpcNavigation.ReleaseIfOwned(GateType.AnyWayTheWindBlows);
     }
 

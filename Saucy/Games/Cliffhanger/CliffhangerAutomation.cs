@@ -129,7 +129,7 @@ internal static unsafe class CliffhangerAutomation
     // stays on GameKeyInput.TapKey, which was never the unreliable part.
     private static void HoldDirection(Vector3 direction)
     {
-        PreciseMovement.SetDesiredDirection(direction);
+        PreciseMovement.SetDesiredDirection(PreciseMovement.Owner.Cliffhanger, direction);
         weAreHoldingKeys = true;
     }
 
@@ -161,7 +161,7 @@ internal static unsafe class CliffhangerAutomation
 
     private static void ReleaseKeys()
     {
-        PreciseMovement.SetDesiredDirection(null);
+        PreciseMovement.Release(PreciseMovement.Owner.Cliffhanger);
         weAreHoldingKeys = false;
     }
 
@@ -366,7 +366,7 @@ internal static unsafe class CliffhangerAutomation
             // Faith) was actively driving that same tick.
             if (weAreHoldingKeys)
             {
-                PreciseMovement.SetDesiredDirection(null);
+                PreciseMovement.Release(PreciseMovement.Owner.Cliffhanger);
                 weAreHoldingKeys = false;
             }
             return;

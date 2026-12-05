@@ -98,10 +98,44 @@ internal static unsafe class PreciseMovement
         hook = null;
     }
 
+    /// <summary>共用移動方向的持有者：誰設的誰才能清，免得一個模組的「不在自己的 GATE 就放開」蓋掉別的模組同一幀寫的方向。</summary>
+    internal enum Owner : byte
+    {
+        None,
+        Cliffhanger,
+        SliceIsRight,
+        WindBlows
+    }
+
+    private static Owner owner;
+
     /// <summary>Set every tick with the world-space direction to move (Y ignored); pass null to
     /// stop overriding. Never fights the player's own manual input — only applies while the game
     /// itself reads zero real input this frame.</summary>
-    public static void SetDesiredDirection(Vector3? direction) => desiredDirection = direction;
+    /// <remarks>非 null＝改由 <paramref name="who"/> 持有；null＝同 <see cref="Release"/>（只在自己持有時清）。只在 framework 執行緒呼叫。</remarks>
+    public static void SetDesiredDirection(Owner who, Vector3? direction)
+    {
+        if (direction == null)
+        {
+            Release(who);
+            return;
+        }
+
+        desiredDirection = direction;
+        owner = who;
+    }
+
+    /// <summary>只有 <paramref name="who"/> 目前持有方向時才清掉。只在 framework 執行緒呼叫。</summary>
+    public static void Release(Owner who)
+    {
+        if (owner != who)
+        {
+            return;
+        }
+
+        desiredDirection = null;
+        owner = Owner.None;
+    }
 
     private static bool IsLegacyMoveMode() => Svc.GameConfig.UiControl.TryGetUInt("MoveMode", out var mode) && mode == 1;
 

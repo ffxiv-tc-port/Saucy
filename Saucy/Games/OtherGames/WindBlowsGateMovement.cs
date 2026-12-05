@@ -19,7 +19,7 @@ internal static class WindBlowsGateMovement
     {
         if (Vector3.Distance(Player.Position, destination) <= closeRange)
         {
-            PreciseMovement.SetDesiredDirection(null);
+            PreciseMovement.Release(PreciseMovement.Owner.WindBlows);
             return true;
         }
 
@@ -37,11 +37,11 @@ internal static class WindBlowsGateMovement
         toTarget.Y = 0;
         if (toTarget.LengthSquared() < 0.0001f)
         {
-            PreciseMovement.SetDesiredDirection(null);
+            PreciseMovement.Release(PreciseMovement.Owner.WindBlows);
             return;
         }
 
-        PreciseMovement.SetDesiredDirection(toTarget);
+        PreciseMovement.SetDesiredDirection(PreciseMovement.Owner.WindBlows, toTarget);
     }
 
     /// <summary>Same straight-line steering as TryMoveTo — kept as a separate entry point for the
@@ -50,7 +50,7 @@ internal static class WindBlowsGateMovement
     /// all.</summary>
     public static bool ForceMoveTo(Vector3 destination, float closeRange) => TryMoveTo(destination, closeRange);
 
-    public static void ReleaseIfOwned() => PreciseMovement.SetDesiredDirection(null);
+    public static void ReleaseIfOwned() => PreciseMovement.Release(PreciseMovement.Owner.WindBlows);
 
     /// <summary>Diagnostic-only mirror of the internal IsOnPlatform gate, for the panel to show
     /// why movement might be refusing to start (e.g. TryMoveTo silently no-ops if this is false).</summary>

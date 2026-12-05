@@ -46,7 +46,7 @@ public class SliceIsRight : Module
     {
         UnsubscribeUpdate();
         GateNpcNavigation.ReleaseIfOwned(GateType.SliceIsRight);
-        PreciseMovement.SetDesiredDirection(null);
+        PreciseMovement.Release(PreciseMovement.Owner.SliceIsRight);
         if (_ownsNav)
         {
             _ownsNav = false;
@@ -73,6 +73,9 @@ public class SliceIsRight : Module
             TickMoveToStartSpot();
             return;
         }
+
+        // 離場時還沒走到起點也要放開自己的方向：別的模組不會再替它清。
+        PreciseMovement.Release(PreciseMovement.Owner.SliceIsRight);
 
         // Right after registering/teleporting in, IsInGate can briefly still read false while the GATE state
         // finishes settling, which would otherwise make this fall through and start walking back toward the (now
@@ -116,7 +119,7 @@ public class SliceIsRight : Module
         var destination = new Vector3(spot.X, spot.Y, spot.Z);
         if (Vnavmesh.IsWithinHorizontalRange(destination, StartSpotArrivalRange))
         {
-            PreciseMovement.SetDesiredDirection(null);
+            PreciseMovement.Release(PreciseMovement.Owner.SliceIsRight);
             if (Vnavmesh.IsMoving())
             {
                 Vnavmesh.StopPath();
@@ -136,7 +139,7 @@ public class SliceIsRight : Module
             _ownsNav = false;
             var toTarget = destination - Player.Position;
             toTarget.Y = 0;
-            PreciseMovement.SetDesiredDirection(toTarget.LengthSquared() < 0.0001f ? null : toTarget);
+            PreciseMovement.SetDesiredDirection(PreciseMovement.Owner.SliceIsRight, toTarget.LengthSquared() < 0.0001f ? null : toTarget);
             return;
         }
 
