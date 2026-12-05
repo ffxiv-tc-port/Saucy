@@ -1,6 +1,7 @@
 using Dalamud.Plugin.Ipc;
 using Dalamud.Plugin.Ipc.Exceptions;
 using System;
+using System.Collections.Generic;
 namespace Saucy.IPC;
 
 internal static class YesAlready
@@ -26,6 +27,13 @@ internal static class YesAlready
     private const string TalkFeature = "Talk";
 
     private static ICallGateSubscriber<string, int, bool>? pauseBotherSubscriber;
+
+    /// <summary>不寫結果 log 的呼叫端，回 false 時每個功能只寫一次。</summary>
+    private static readonly HashSet<string> notPausedLogged = [];
+
+    // 對方回 false 分不出「本來就沒啟用」和「找不到這個名字」，照舊當成不會按；log 要讓後者看得出來。
+    private static string NotPausedText(string feature) =>
+        $"YesAlready 回報沒有暫停——該功能本來就沒啟用，或 YesAlready 已改了功能名稱（Saucy 用的是「{feature}」，對不上時 Saucy 無法讓它讓位）";
 
     /// <summary>請 YesAlready 在這段時間不要選 SelectIconString 清單選項。只在 framework 執行緒呼叫。</summary>
     /// <returns>true＝確定這段時間它不會選（已暫停、該功能本來就關著、或它根本沒載入）；false＝問不到，不能這樣假設。</returns>
@@ -61,7 +69,11 @@ internal static class YesAlready
             var paused = pauseBotherSubscriber.InvokeFunc(feature, milliseconds);
             if (logOutcome)
             {
-                Svc.Log.Information($"[Saucy] 請 YesAlready 暫停{label} {milliseconds} 毫秒：{(paused ? "已暫停" : "該功能本來就沒啟用")}");
+                Svc.Log.Information($"[Saucy] 請 YesAlready 暫停{label} {milliseconds} 毫秒：{(paused ? "已暫停" : NotPausedText(feature))}");
+            }
+            else if (!paused && notPausedLogged.Add(feature))
+            {
+                Svc.Log.Information($"[Saucy] 請 YesAlready 暫停{label}：{NotPausedText(feature)}（之後同一功能不再重複寫）");
             }
 
             return true;
