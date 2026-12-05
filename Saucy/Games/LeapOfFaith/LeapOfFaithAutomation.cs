@@ -85,15 +85,9 @@ internal static unsafe class LeapOfFaithAutomation
     private static bool IsConsumed(ulong id, Vector3 position) =>
         consumedTargets.Any(c => c.Id == id && Vector3.Distance(c.Position, position) < ConsumedPositionTolerance);
 
-    // Live trail of the player's own path this run, for the "玩家路徑" line overlay in
-    // LeapOfFaithModule — separate from the manual export-to-JSON recorder, this is automatic and
-    // just for on-screen reference while playing. Capped so a very long run doesn't grow unbounded.
-    private const int MaxTrailPoints = 400;
-    private const int TrailSampleIntervalMs = 200;
-    private static readonly System.Collections.Generic.List<Vector3> ownTrail = [];
-    private static DateTime lastTrailSampleUtc;
+    private static readonly OwnTrail ownTrail = new();
 
-    public static System.Collections.Generic.IReadOnlyList<Vector3> OwnTrail => ownTrail;
+    public static OwnTrail Trail => ownTrail;
 
     // IsActive flips true as soon as the finish/cactuar objects load into the object table, which can happen
     // right as the teleport-in is still settling (player position/camera/floor not fully stable yet). Steering
@@ -165,18 +159,7 @@ internal static unsafe class LeapOfFaithAutomation
             return;
         }
 
-        if ((DateTime.UtcNow - lastTrailSampleUtc).TotalMilliseconds >= TrailSampleIntervalMs)
-        {
-            lastTrailSampleUtc = DateTime.UtcNow;
-            if (ownTrail.Count == 0 || Vector3.Distance(ownTrail[^1], Player.Position) > 0.5f)
-            {
-                ownTrail.Add(Player.Position);
-                if (ownTrail.Count > MaxTrailPoints)
-                {
-                    ownTrail.RemoveAt(0);
-                }
-            }
-        }
+        ownTrail.Sample();
 
         LeapOfFaithPlatformObserver.Observe();
         FindTarget();

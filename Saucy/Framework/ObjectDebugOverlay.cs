@@ -3,7 +3,6 @@ using ECommons.GameHelpers;
 using ECommons.ImGuiMethods;
 using Dalamud.Bindings.ImGui;
 using System.Numerics;
-using static Saucy.Framework.ImGuiScopes;
 namespace Saucy.Framework;
 
 /// <summary>
@@ -24,14 +23,7 @@ internal static class ObjectDebugOverlay
             return;
         }
 
-        var viewport = ImGui.GetMainViewport();
-        ImGui.SetNextWindowPos(viewport.Pos);
-        ImGui.SetNextWindowSize(viewport.Size);
-        using var overlay = Window(
-            "SaucyObjectDebugOverlay",
-            ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoTitleBar |
-            ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoInputs |
-            ImGuiWindowFlags.NoNav | ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoBringToFrontOnFocus);
+        using var overlay = WorldOverlay.BeginViewport("SaucyObjectDebugOverlay");
         if (!overlay.Success)
         {
             return;

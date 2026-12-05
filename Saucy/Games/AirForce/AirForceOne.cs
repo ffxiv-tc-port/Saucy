@@ -1,7 +1,6 @@
 using Dalamud.Bindings.ImGui;
 using ECommons.ImGuiMethods;
 using Saucy.Framework;
-using static Saucy.Framework.ImGuiScopes;
 namespace Saucy.AirForce;
 
 public class AirForceOne : Module
@@ -42,14 +41,7 @@ public class AirForceOne : Module
             return;
         }
 
-        var viewport = ImGui.GetMainViewport();
-        ImGui.SetNextWindowPos(viewport.Pos);
-        ImGui.SetNextWindowSize(viewport.Size);
-        using var overlay = Window(
-            "AirForcePredictionCircles",
-            ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoTitleBar |
-            ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoInputs |
-            ImGuiWindowFlags.NoNav | ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoBringToFrontOnFocus);
+        using var overlay = WorldOverlay.BeginViewport("AirForcePredictionCircles");
         if (!overlay.Success)
         {
             return;

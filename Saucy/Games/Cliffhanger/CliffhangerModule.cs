@@ -50,7 +50,7 @@ public class Cliffhanger : Module
 
         if (C.GoldSaucerGates.CliffhangerShowOwnTrail)
         {
-            DrawOwnTrail();
+            CliffhangerAutomation.Trail.Draw("CliffhangerOwnTrail");
         }
 
         // Blast circles (drawn below) already mark bombs and respect the display-timeout — a
@@ -63,44 +63,6 @@ public class Cliffhanger : Module
         }
 
         DrawMarker(CliffhangerAutomation.CurrentTargetPosition, EzColor.Green, "雛鳥");
-    }
-
-    /// <summary>Draws the player's own path this run, same mechanism as Leap of Faith's trail.</summary>
-    private static void DrawOwnTrail()
-    {
-        var trail = CliffhangerAutomation.OwnTrail;
-        if (trail.Count < 2)
-        {
-            return;
-        }
-
-        var viewport = ImGui.GetMainViewport();
-        ImGui.SetNextWindowPos(viewport.Pos);
-        ImGui.SetNextWindowSize(viewport.Size);
-        using var overlay = Window(
-            "CliffhangerOwnTrail",
-            ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoTitleBar |
-            ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoInputs |
-            ImGuiWindowFlags.NoNav | ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoBringToFrontOnFocus);
-        if (!overlay.Success)
-        {
-            return;
-        }
-
-        var drawList = ImGui.GetWindowDrawList();
-        for (var i = 1; i < trail.Count; i++)
-        {
-            if (Vector3.Distance(trail[i - 1], trail[i]) > 15f)
-            {
-                continue;
-            }
-
-            if (Svc.GameGui.WorldToScreen(trail[i - 1], out var prevScreen) &&
-                Svc.GameGui.WorldToScreen(trail[i], out var currScreen))
-            {
-                drawList.AddLine(prevScreen, currScreen, EzColor.Yellow, 2f);
-            }
-        }
     }
 
     /// <summary>
@@ -117,14 +79,7 @@ public class Cliffhanger : Module
             return;
         }
 
-        var viewport = ImGui.GetMainViewport();
-        ImGui.SetNextWindowPos(viewport.Pos);
-        ImGui.SetNextWindowSize(viewport.Size);
-        using var overlay = Window(
-            "CliffhangerBombBlast",
-            ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoTitleBar |
-            ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoInputs |
-            ImGuiWindowFlags.NoNav | ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoBringToFrontOnFocus);
+        using var overlay = WorldOverlay.BeginViewport("CliffhangerBombBlast");
         if (!overlay.Success)
         {
             return;

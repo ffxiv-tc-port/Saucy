@@ -64,15 +64,10 @@ internal static unsafe class CliffhangerAutomation
     // outlives that window it's treated as old enough to matter.
     public static double? NearestBombAgeSeconds { get; private set; }
 
-    // Live trail of the player's own path this run, drawn on screen the same way as Leap of
-    // Faith's — automatic, separate from the manual export-to-JSON recorder.
-    private const int MaxTrailPoints = 400;
-    private const int TrailSampleIntervalMs = 200;
-    private static readonly List<Vector3> ownTrail = [];
-    private static DateTime lastTrailSampleUtc;
+    private static readonly OwnTrail ownTrail = new();
     private static bool wasInGate;
 
-    public static IReadOnlyList<Vector3> OwnTrail => ownTrail;
+    public static OwnTrail Trail => ownTrail;
 
     // Replaying a real manually-recorded run (position + where a jump happened) instead of guessing live.
     // Built once per GATE entry from whatever CliffhangerRecorder captured most recently; falls back to the
@@ -360,18 +355,7 @@ internal static unsafe class CliffhangerAutomation
             return;
         }
 
-        if ((DateTime.UtcNow - lastTrailSampleUtc).TotalMilliseconds >= TrailSampleIntervalMs)
-        {
-            lastTrailSampleUtc = DateTime.UtcNow;
-            if (ownTrail.Count == 0 || Vector3.Distance(ownTrail[^1], Player.Position) > 0.5f)
-            {
-                ownTrail.Add(Player.Position);
-                if (ownTrail.Count > MaxTrailPoints)
-                {
-                    ownTrail.RemoveAt(0);
-                }
-            }
-        }
+        ownTrail.Sample();
 
         FindTargetAndThreat();
 

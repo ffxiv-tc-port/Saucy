@@ -60,7 +60,7 @@ public class LeapOfFaith : Module
 
         if (C.GoldSaucerGates.LeapOfFaithShowOwnTrail)
         {
-            DrawOwnTrail();
+            LeapOfFaithAutomation.Trail.Draw("LeapOfFaithOwnTrail");
         }
 
         if (C.GoldSaucerGates.LeapOfFaithShowOtherPlayerTrails)
@@ -85,14 +85,7 @@ public class LeapOfFaith : Module
             return;
         }
 
-        var viewport = ImGui.GetMainViewport();
-        ImGui.SetNextWindowPos(viewport.Pos);
-        ImGui.SetNextWindowSize(viewport.Size);
-        using var overlay = Window(
-            "LeapOfFaithOtherTrails",
-            ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoTitleBar |
-            ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoInputs |
-            ImGuiWindowFlags.NoNav | ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoBringToFrontOnFocus);
+        using var overlay = WorldOverlay.BeginViewport("LeapOfFaithOtherTrails");
         if (!overlay.Success)
         {
             return;
@@ -108,52 +101,6 @@ public class LeapOfFaith : Module
                 {
                     drawList.AddLine(prevScreen, currScreen, EzColor.Cyan, 1.5f);
                 }
-            }
-        }
-    }
-
-    /// <summary>Draws the player's own path this run as a connected line — sampled every 200ms
-    /// (see LeapOfFaithAutomation.OwnTrail), so a jump naturally shows up as a curved arc through
-    /// several points rather than a single straight segment.</summary>
-    private static void DrawOwnTrail()
-    {
-        var trail = LeapOfFaithAutomation.OwnTrail;
-        if (trail.Count < 2)
-        {
-            return;
-        }
-
-        var viewport = ImGui.GetMainViewport();
-        ImGui.SetNextWindowPos(viewport.Pos);
-        ImGui.SetNextWindowSize(viewport.Size);
-        using var overlay = Window(
-            "LeapOfFaithOwnTrail",
-            ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoTitleBar |
-            ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoInputs |
-            ImGuiWindowFlags.NoNav | ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoBringToFrontOnFocus);
-        if (!overlay.Success)
-        {
-            return;
-        }
-
-        var drawList = ImGui.GetWindowDrawList();
-
-        // Segment-by-segment rather than one AddPolyline call, since a teleport-sized jump between
-        // consecutive samples (fell off, got returned to a checkpoint) would otherwise draw a
-        // straight line across the whole map connecting the two unrelated points.
-        for (var i = 1; i < trail.Count; i++)
-        {
-            var prev = trail[i - 1];
-            var curr = trail[i];
-            if (Vector3.Distance(prev, curr) > 15f)
-            {
-                continue;
-            }
-
-            if (Svc.GameGui.WorldToScreen(prev, out var prevScreen) &&
-                Svc.GameGui.WorldToScreen(curr, out var currScreen))
-            {
-                drawList.AddLine(prevScreen, currScreen, EzColor.Yellow, 2f);
             }
         }
     }
@@ -176,14 +123,7 @@ public class LeapOfFaith : Module
             return;
         }
 
-        var viewport = ImGui.GetMainViewport();
-        ImGui.SetNextWindowPos(viewport.Pos);
-        ImGui.SetNextWindowSize(viewport.Size);
-        using var overlay = Window(
-            "LeapOfFaithPlatformMarkers",
-            ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoTitleBar |
-            ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoInputs |
-            ImGuiWindowFlags.NoNav | ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoBringToFrontOnFocus);
+        using var overlay = WorldOverlay.BeginViewport("LeapOfFaithPlatformMarkers");
         if (!overlay.Success)
         {
             return;
