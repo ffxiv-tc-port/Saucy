@@ -133,6 +133,32 @@ internal static unsafe class CliffhangerAutomation
         weAreHoldingKeys = true;
     }
 
+    /// <summary>vnavmesh 上現在走的是本模組自己送的路徑：送成功才設，vnavmesh 停了就清。</summary>
+    private static bool navOwned;
+
+    private static void MoveViaVnavmesh(Vector3 destination, float arrivalRange)
+    {
+        if (Vnavmesh.TryMoveTo(destination, false, arrivalRange))
+        {
+            navOwned = true;
+        }
+    }
+
+    /// <summary>模組停用用：只停本模組自己送、還在走的 vnavmesh 路徑（別人的不碰）。只在 framework 執行緒呼叫。</summary>
+    public static void ReleaseOwnNavigation()
+    {
+        if (!navOwned)
+        {
+            return;
+        }
+
+        navOwned = false;
+        if (Vnavmesh.IsMoving())
+        {
+            Vnavmesh.StopOwnPath();
+        }
+    }
+
     private static void ReleaseKeys()
     {
         PreciseMovement.SetDesiredDirection(null);
@@ -308,6 +334,11 @@ internal static unsafe class CliffhangerAutomation
 
     public static void OnUpdate()
     {
+        if (navOwned && !Vnavmesh.IsMoving())
+        {
+            navOwned = false;
+        }
+
         if (GateDirector.InSaucer && GateDirector.IsPlayerOnStage())
         {
             LastObservedGateType = GateDirector.GetCurrentGate();
@@ -465,7 +496,7 @@ internal static unsafe class CliffhangerAutomation
         {
             if (!Vnavmesh.IsMoving())
             {
-                Vnavmesh.TryMoveTo(dest, false, RouteArrivalRadius);
+                MoveViaVnavmesh(dest, RouteArrivalRadius);
             }
             return;
         }
@@ -535,7 +566,7 @@ internal static unsafe class CliffhangerAutomation
         {
             if (!Vnavmesh.IsMoving())
             {
-                Vnavmesh.TryMoveTo(dest, false, ReplayWaypointArrivalRadius);
+                MoveViaVnavmesh(dest, ReplayWaypointArrivalRadius);
             }
             return;
         }
@@ -675,7 +706,7 @@ internal static unsafe class CliffhangerAutomation
 
             if (!Vnavmesh.IsMoving())
             {
-                Vnavmesh.TryMoveTo(target, false, ArrivalRange);
+                MoveViaVnavmesh(target, ArrivalRange);
             }
             return;
         }

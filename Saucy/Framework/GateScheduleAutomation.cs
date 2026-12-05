@@ -187,6 +187,7 @@ internal static unsafe partial class GateScheduleAutomation
             ObserveCoordinatorTeleport();
             if (GateEmergencyHold.IsHeld)
             {
+                StopScheduledCoordinatorWalk();
                 if (C.GoldSaucerGates.EventCoordinatorAutoNavigate)
                 {
                     GateEmergencyHold.NoteSkipped("定時走去活動解說員");
@@ -258,7 +259,7 @@ internal static unsafe partial class GateScheduleAutomation
     }
 
     /// <summary>急停用：清掉手動觸發的「立即移動」與「開始導航」，並停下它們發起的導航；回傳原本有沒有在跑。</summary>
-    /// <remarks>依設定在 :55／:00 等時段自動跑的那一段不在這裡處理，由 <see cref="GateEmergencyHold"/> 只在執行期壓住。只在 framework 執行緒呼叫。</remarks>
+    /// <remarks>依設定在 :55／:00 等時段自動跑的那一段不在這裡處理：在途路徑由 <see cref="StopScheduledCoordinatorWalk"/> 停，之後由 <see cref="GateEmergencyHold"/> 只在執行期壓住。只在 framework 執行緒呼叫。</remarks>
     public static bool CancelManualTriggers()
     {
         var coordinatorWalking = manualCoordinatorTarget != null;
@@ -277,6 +278,25 @@ internal static unsafe partial class GateScheduleAutomation
         }
 
         return hadManual;
+    }
+
+    /// <summary>急停用：停下時段排程自己送出、還在走的活動解說員路徑（別人的不碰）；回傳原本有沒有在走。只在 framework 執行緒呼叫。</summary>
+    public static bool StopScheduledCoordinatorWalk()
+    {
+        coordinatorSteer.Reset();
+        if (!coordinatorNavOwned)
+        {
+            return false;
+        }
+
+        coordinatorNavOwned = false;
+        if (!Vnavmesh.IsMoving())
+        {
+            return false;
+        }
+
+        Vnavmesh.StopOwnPath();
+        return true;
     }
 
     /// <summary>卸載用：停下活動解說員／報名／結束後走回這幾段自己送的路徑（別人的不碰）。只在 framework 執行緒呼叫。</summary>

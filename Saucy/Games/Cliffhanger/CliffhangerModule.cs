@@ -21,6 +21,8 @@ public class Cliffhanger : Module
         Svc.PluginInterface.UiBuilder.Draw -= Draw;
         PreciseMovement.SetDesiredDirection(null);
         GateNpcNavigation.ReleaseIfOwned(GateType.Cliffhanger);
+        // 急停壓住也走這裡：自己送的場內路徑一起收；包起來，停路徑失敗不讓 Disable 半途擲出。
+        ECommons.GenericHelpers.Safe(CliffhangerAutomation.ReleaseOwnNavigation);
     }
 
     // Same settle-window guard already applied to WindBlows/SliceIsRight: right after registering
