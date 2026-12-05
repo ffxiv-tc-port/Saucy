@@ -1,10 +1,9 @@
-using Dalamud.Game.ClientState.Objects.Enums;
 using ECommons.GameHelpers;
 using ECommons.Throttlers;
+using Saucy.Framework;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Numerics;
 using System.Text.Json;
 namespace Saucy.LeapOfFaith;
@@ -30,9 +29,6 @@ internal static class LeapOfFaithRecorder
 
     public readonly record struct RecordedPoint(
         float ElapsedSeconds, Vector3 Position, float Rotation, bool InGate, bool LikelyRespawn, int AttemptIndex);
-
-    public readonly record struct RecordedObject(
-        float ElapsedSeconds, uint DataId, ObjectKind Kind, string Name, Vector3 Position, float DistanceToPlayer);
 
     public static bool IsRecording { get; private set; }
 
@@ -104,22 +100,7 @@ internal static class LeapOfFaithRecorder
 
         if (EzThrottler.Throttle("Saucy.LeapOfFaith.RecordObjects", ObjectSampleIntervalMs))
         {
-            var playerPos = Player.Position;
-            foreach (var obj in Svc.Objects)
-            {
-                if (obj == null)
-                {
-                    continue;
-                }
-
-                var dist = Vector3.Distance(obj.Position, playerPos);
-                if (dist > ObjectScanRadius)
-                {
-                    continue;
-                }
-
-                objects.Add(new RecordedObject(elapsed, obj.BaseId, obj.ObjectKind, obj.Name.TextValue, obj.Position, dist));
-            }
+            GateRunRecording.SampleNearbyObjects(objects, elapsed, ObjectScanRadius);
         }
     }
 
@@ -133,19 +114,7 @@ internal static class LeapOfFaithRecorder
         File.WriteAllText(routePath, JsonSerializer.Serialize(points, new JsonSerializerOptions { WriteIndented = true, IncludeFields = true }));
 
         var objectsPath = Path.Combine(dir, $"LeapOfFaithObjects_{stamp}.json");
-        // Dedupe by DataId/Kind/Name for a readable summary; full per-sample distances stay in the raw list.
-        var distinctSummary = objects
-            .GroupBy(o => (o.DataId, o.Kind, o.Name))
-            .Select(g => new
-            {
-                g.Key.DataId, g.Key.Kind, g.Key.Name, Samples = g.Count(), FirstSeen = g.Min(o => o.ElapsedSeconds),
-                FirstPosition = g.OrderBy(o => o.ElapsedSeconds).First().Position
-            })
-            .OrderBy(o => o.Kind).ThenBy(o => o.DataId)
-            .ToList();
-        File.WriteAllText(objectsPath, JsonSerializer.Serialize(
-            new { Summary = distinctSummary, Raw = objects },
-            new JsonSerializerOptions { WriteIndented = true, IncludeFields = true }));
+        GateRunRecording.WriteObjectsExport(objectsPath, objects);
 
         return $"{routePath}\n{objectsPath}";
     }

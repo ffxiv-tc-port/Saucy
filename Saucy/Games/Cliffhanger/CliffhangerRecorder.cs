@@ -1,5 +1,4 @@
 using Dalamud.Game.ClientState.Conditions;
-using Dalamud.Game.ClientState.Objects.Enums;
 using ECommons.GameHelpers;
 using ECommons.Throttlers;
 using Saucy.Framework;
@@ -28,9 +27,6 @@ internal static class CliffhangerRecorder
 
     public readonly record struct RecordedPoint(
         float ElapsedSeconds, Vector3 Position, float Rotation, bool InGate, bool LikelyRespawn, int AttemptIndex, bool WasJumping);
-
-    public readonly record struct RecordedObject(
-        float ElapsedSeconds, uint DataId, ObjectKind Kind, string Name, Vector3 Position, float DistanceToPlayer);
 
     public static bool IsRecording { get; private set; }
 
@@ -107,22 +103,7 @@ internal static class CliffhangerRecorder
 
         if (EzThrottler.Throttle("Saucy.Cliffhanger.RecordObjects", ObjectSampleIntervalMs))
         {
-            var playerPos = Player.Position;
-            foreach (var obj in Svc.Objects)
-            {
-                if (obj == null)
-                {
-                    continue;
-                }
-
-                var dist = Vector3.Distance(obj.Position, playerPos);
-                if (dist > ObjectScanRadius)
-                {
-                    continue;
-                }
-
-                objects.Add(new RecordedObject(elapsed, obj.BaseId, obj.ObjectKind, obj.Name.TextValue, obj.Position, dist));
-            }
+            GateRunRecording.SampleNearbyObjects(objects, elapsed, ObjectScanRadius);
         }
     }
 
@@ -230,18 +211,7 @@ internal static class CliffhangerRecorder
         File.WriteAllText(routePath, JsonSerializer.Serialize(points, new JsonSerializerOptions { WriteIndented = true, IncludeFields = true }));
 
         var objectsPath = Path.Combine(dir, $"CliffhangerObjects_{stamp}.json");
-        var distinctSummary = objects
-            .GroupBy(o => (o.DataId, o.Kind, o.Name))
-            .Select(g => new
-            {
-                g.Key.DataId, g.Key.Kind, g.Key.Name, Samples = g.Count(), FirstSeen = g.Min(o => o.ElapsedSeconds),
-                FirstPosition = g.OrderBy(o => o.ElapsedSeconds).First().Position
-            })
-            .OrderBy(o => o.Kind).ThenBy(o => o.DataId)
-            .ToList();
-        File.WriteAllText(objectsPath, JsonSerializer.Serialize(
-            new { Summary = distinctSummary, Raw = objects },
-            new JsonSerializerOptions { WriteIndented = true, IncludeFields = true }));
+        GateRunRecording.WriteObjectsExport(objectsPath, objects);
 
         return $"{routePath}\n{objectsPath}";
     }
