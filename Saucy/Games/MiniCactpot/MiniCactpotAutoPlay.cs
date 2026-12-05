@@ -437,7 +437,7 @@ internal static unsafe class MiniCactpotAutoPlay
             return;
         }
 
-        ClaimMenu(s, now);
+        s.Claim.Renew(now);
 
         // 回 true 只代表「這一幀送出了互動」；InteractWithObject 的回傳值沒有語意，成敗看有沒有視窗出來。
         if (ObjectHelper.TryInteractWithObject(broker, InteractThrottleKey))
@@ -481,36 +481,6 @@ internal static unsafe class MiniCactpotAutoPlay
         }
     }
 
-    /// <summary>互動前請 YesAlready 暫停清單選項；確認它不會選，才記下「這段時間出現的選單歸 Saucy」。</summary>
-    /// <remarks>每半個認領長度最多問一次：問不到時不會每幀重打 IPC，連續認領也不會中斷。</remarks>
-    private static void ClaimMenu(Session s, DateTime now)
-    {
-        if (s.LastClaimAttemptUtc is { } tried && now - tried < MenuClaim / 2)
-        {
-            return;
-        }
-
-        s.LastClaimAttemptUtc = now;
-        if (!YesAlready.TryPauseListSelection((int)MenuClaim.TotalMilliseconds))
-        {
-            if (!s.ClaimFailLogged)
-            {
-                s.ClaimFailLogged = true;
-                Log("無法確認 YesAlready 不會選發放員的選單，這一扇交給你自己選");
-            }
-
-            return;
-        }
-
-        // 連續認領時保留最早的起點：YesAlready 的暫停取 max，中間沒有斷過。
-        if (s.MenuClaimedUntilUtc is not { } until || until <= now)
-        {
-            s.MenuClaimedFromUtc = now;
-        }
-
-        s.MenuClaimedUntilUtc = now + MenuClaim;
-    }
-
     /// <summary>發放員的選單（參加／說明／取消）：只在 Saucy 認領過的那一扇上選「參加」。回傳選單是否可見。</summary>
     private static bool TickMenu(Session s, bool targetingBroker, DateTime now)
     {
@@ -534,7 +504,7 @@ internal static unsafe class MiniCactpotAutoPlay
             return true;
         }
 
-        if (!IsClaimed(s, seen.SinceUtc))
+        if (!s.Claim.Covers(seen.SinceUtc))
         {
             if (!s.MenuYieldLogged)
             {
@@ -560,11 +530,6 @@ internal static unsafe class MiniCactpotAutoPlay
 
         return true;
     }
-
-    /// <summary>第一次看到這扇選單的時間落在認領期間內＝它 setup 時 YesAlready 的清單選項正暫停著，之後也不會再判斷它。</summary>
-    private static bool IsClaimed(Session s, DateTime menuSeenUtc) =>
-        s.MenuClaimedFromUtc is { } from && s.MenuClaimedUntilUtc is { } until &&
-        menuSeenUtc >= from && menuSeenUtc <= until;
 
     private static bool IsLotteryDailyVisible()
     {
@@ -652,16 +617,15 @@ internal static unsafe class MiniCactpotAutoPlay
 
         public int ApproachMoves;
         public readonly ManualSteerYield Steer = new("仙人微彩接手靠近發放員");
-        public bool ClaimFailLogged;
+
+        /// <summary>認領的是 YesAlready 的清單選項。</summary>
+        public readonly BrokerMenuClaim Claim = new(MenuClaim, YesAlready.TryPauseListSelection, Log);
         public bool Engaged;
         public int InteractAttempts;
-        public DateTime? LastClaimAttemptUtc;
         public DateTime LastActivityUtc;
         public DateTime? LastInteractUtc;
         public bool LotteryWasVisible;
         public Sighting? Menu;
-        public DateTime? MenuClaimedFromUtc;
-        public DateTime? MenuClaimedUntilUtc;
         public Sighting? MenuPicked;
         public bool MenuYieldLogged;
         public DateTime StartedUtc;
