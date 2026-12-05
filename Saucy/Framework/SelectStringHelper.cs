@@ -122,6 +122,39 @@ public static unsafe class SelectStringHelper
         NotFound
     }
 
+    /// <summary>依選項文字找索引（兩邊都 Trim 後逐字比）。依序讀文字，任一項空白或像壞字串就停在 <see cref="MenuPick.NotNow"/>，後面不讀。</summary>
+    /// <returns><see cref="MenuPick.Selected"/>＝<paramref name="index"/> 是比中的那一項（還沒送出）；<see cref="MenuPick.NotFound"/> 時 <paramref name="seen"/> 是全部選項。</returns>
+    private static MenuPick MatchEntryText(int count, Func<int, string> textAt, string entryText, out int index, out string seen)
+    {
+        index = -1;
+        seen = string.Empty;
+        if (count == 0)
+        {
+            return MenuPick.NotNow;
+        }
+
+        var texts = new string[count];
+        for (var i = 0; i < count; i++)
+        {
+            var text = textAt(i);
+            if (string.IsNullOrWhiteSpace(text) || AddonPressGuard.LooksCorrupted(text))
+            {
+                return MenuPick.NotNow;
+            }
+
+            texts[i] = text.Trim();
+        }
+
+        index = Array.IndexOf(texts, entryText.Trim());
+        if (index < 0)
+        {
+            seen = string.Join(" / ", texts);
+            return MenuPick.NotFound;
+        }
+
+        return MenuPick.Selected;
+    }
+
     /// <summary>在 SelectIconString 選單裡選「文字等於 <paramref name="entryText"/>」的那一項，守衛同其他選單路徑（整扇窗一把鍵）。</summary>
     /// <param name="seen">回 <see cref="MenuPick.NotFound"/> 時是全部選項的文字，給診斷 log。</param>
     public static MenuPick TrySelectIconStringEntryByText(AddonSelectIconString* menu, string entryText, out string seen)
@@ -135,28 +168,10 @@ public static unsafe class SelectStringHelper
         try
         {
             var entries = new AddonMaster.SelectIconString(menu).Entries;
-            if (entries.Length == 0)
+            var match = MatchEntryText(entries.Length, i => entries[i].Text, entryText, out var index, out seen);
+            if (match != MenuPick.Selected)
             {
-                return MenuPick.NotNow;
-            }
-
-            var texts = new string[entries.Length];
-            for (var i = 0; i < entries.Length; i++)
-            {
-                var text = entries[i].Text;
-                if (string.IsNullOrWhiteSpace(text) || AddonPressGuard.LooksCorrupted(text))
-                {
-                    return MenuPick.NotNow;
-                }
-
-                texts[i] = text.Trim();
-            }
-
-            var index = Array.IndexOf(texts, entryText.Trim());
-            if (index < 0)
-            {
-                seen = string.Join(" / ", texts);
-                return MenuPick.NotFound;
+                return match;
             }
 
             return TryFireSelectIconStringEntry(menu, index) ? MenuPick.Selected : MenuPick.NotNow;
@@ -180,28 +195,10 @@ public static unsafe class SelectStringHelper
         try
         {
             var entries = new AddonMaster.SelectString(menu).Entries;
-            if (entries.Length == 0)
+            var match = MatchEntryText(entries.Length, i => entries[i].Text, entryText, out var index, out seen);
+            if (match != MenuPick.Selected)
             {
-                return MenuPick.NotNow;
-            }
-
-            var texts = new string[entries.Length];
-            for (var i = 0; i < entries.Length; i++)
-            {
-                var text = entries[i].Text;
-                if (string.IsNullOrWhiteSpace(text) || AddonPressGuard.LooksCorrupted(text))
-                {
-                    return MenuPick.NotNow;
-                }
-
-                texts[i] = text.Trim();
-            }
-
-            var index = Array.IndexOf(texts, entryText.Trim());
-            if (index < 0)
-            {
-                seen = string.Join(" / ", texts);
-                return MenuPick.NotFound;
+                return match;
             }
 
             return TrySelectEntry(menu, index) ? MenuPick.Selected : MenuPick.NotNow;
