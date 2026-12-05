@@ -1,3 +1,4 @@
+using ECommons.LanguageHelpers;
 using ECommons.Throttlers;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Component.GUI;
@@ -63,6 +64,22 @@ public unsafe partial class MiniCactpotModule
         }
 
         return true;
+    }
+
+    /// <summary>這次載入後是否已提示過「選線改用內建派彩表」。</summary>
+    private static bool payoutFallbackNoted;
+
+    /// <summary>選線前呼叫：讀不到面板派彩表、要退回內建表時，聊天欄提示一次並寫 Information。</summary>
+    private void NotePayoutFallback(AddonLotteryDaily* addon)
+    {
+        if (runtimePayoutsValid || payoutFallbackNoted)
+        {
+            return;
+        }
+
+        payoutFallbackNoted = true;
+        Log($"讀不到面板上的派彩表（AtkValues 數 {addon->AtkUnitBase.AtkValuesCount}，預期 {AtkValueCount}；或有列的型別／值不對），選線改用內建的派彩表");
+        Svc.Chat.Print("[Saucy] " + "Mini Cactpot: could not read the payout table on the panel, so the line is picked with the built-in payout table (the payout Saucy reports may be wrong).".Loc());
     }
 
     /// <summary>直接讀這一張真正拿到的金碟幣。</summary>

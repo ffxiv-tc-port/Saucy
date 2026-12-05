@@ -258,6 +258,7 @@ public unsafe class JumboCactpotModule : Module
         {
             promptTextsMissingLogged = true;
             Log("讀不到仙人仙彩確認框的表文字；第幾張退回「Saucy 自己送過幾次」的舊算法");
+            Svc.Chat.Print("[Saucy] " + "Jumbo Cactpot: could not read the confirmation texts from the game data, so which ticket this is falls back to counting the numbers Saucy itself sent.".Loc());
         }
     }
 

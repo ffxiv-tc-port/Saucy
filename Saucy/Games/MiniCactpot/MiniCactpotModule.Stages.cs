@@ -26,6 +26,11 @@ public unsafe partial class MiniCactpotModule
             return;
         }
 
+        if (confirmedLane < 0)
+        {
+            NotePayoutFallback(addon);
+        }
+
         // 重送時沿用同一條線，絕不改變已經送出去的選擇（同 pendingCell 的原則）。
         var lane = confirmedLane >= 0 ? confirmedLane : solver.SuggestLane(board, ActivePayouts);
         if (lane < 0)
