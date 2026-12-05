@@ -28,7 +28,6 @@ internal static class GameKeyInput
 
     private const uint MAPVK_VK_TO_VSC = 0;
     private const int INPUT_KEYBOARD = 1;
-    private const uint KEYEVENTF_EXTENDEDKEY = 0x0001;
     private const uint KEYEVENTF_KEYUP = 0x0002;
     private const uint KEYEVENTF_SCANCODE = 0x0008;
 

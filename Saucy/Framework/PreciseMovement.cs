@@ -142,8 +142,6 @@ internal static unsafe class PreciseMovement
     private static long detourErrors;
     private static DateTime lastDetourErrorLog = DateTime.MinValue;
 
-    public static long DetourErrors => detourErrors;
-
     private static void OnDetourError(Exception ex)
     {
         ++detourErrors;

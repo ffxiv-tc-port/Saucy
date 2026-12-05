@@ -52,8 +52,6 @@ internal sealed class MiniCactpotArrivalPolicy
     private long stillSince;
     private bool outOfRangeNoted;
 
-    public bool Armed => armed;
-
     public void Reset()
     {
         armed = false;

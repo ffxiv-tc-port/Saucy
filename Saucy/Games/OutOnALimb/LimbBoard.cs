@@ -64,10 +64,6 @@ internal static unsafe class LimbBoard
     /// 其餘階段的語意沒有離線證實過，所以判斷邏輯一律不靠它們。</summary>
     internal const uint StatePlayerTurn = 3;
 
-    /// <summary>一棵新樹開始時的揮擊次數。⚠️ 只當**取不到實測值時**的後備：
-    /// 真正在用的是「本局看過的最大 <see cref="ReadSwingsLeft"/>」，這樣就算改版把 10 改掉也不會壞。</summary>
-    internal const uint SwingsPerTree = 10;
-
     /// <summary>備援路徑用的區塊節點組：<c>{容器節點, 填色節點}</c>×3。
     /// 容器節點的 <c>Y</c> 是該段在軌道上的位置，填色節點的 <c>Height</c> 是該段的長度
     /// （用戶端 <c>OnSetup</c> 就是這樣寫進去的）。</summary>

@@ -39,9 +39,6 @@ public class HitResult(int position, HitPower power)
     /// null＝這個位置沒量到量表變化。
     /// ⚠️ 但它仍然只是 <see cref="Power"/> 的**補強**：盲掃階段砍不中就沒有傷害可量，而四級手感每一刀都會到。</summary>
     public int? Damage;
-
-    /// <summary>這個位置有沒有任何形式的觀測結果。</summary>
-    public bool IsObserved => Damage != null || Power != HitPower.Unobserved;
 }
 
 /// <summary>手感等級的中文標籤（面板與 log 用）。</summary>
@@ -65,8 +62,6 @@ internal static class HitPowerText
 internal readonly record struct LimbZone(int Slot, int LowExclusive, int HighInclusive)
 {
     internal int Width => HighInclusive - LowExclusive;
-
-    internal int Centre => LowExclusive + (Width / 2);
 
     internal bool Contains(int position) => position > LowExclusive && position <= HighInclusive;
 }

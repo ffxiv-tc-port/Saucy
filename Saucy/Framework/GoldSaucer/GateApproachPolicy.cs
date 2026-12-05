@@ -70,8 +70,6 @@ internal sealed class GateApproachPolicy
     /// <summary>最近一次結束的讓位持續多久（毫秒）。</summary>
     public long LastYieldMs { get; private set; }
 
-    public bool HasGivenUp => gaveUp;
-
     public void Forget()
     {
         watch.Reset();

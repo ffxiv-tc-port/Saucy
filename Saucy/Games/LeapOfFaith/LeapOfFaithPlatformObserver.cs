@@ -339,7 +339,6 @@ internal static class LeapOfFaithPlatformObserver
     // the clustering was a real performance cost every frame AND, since a cluster only needs points close to
     // ANY existing member, could span a real gap and paint over the abyss. Not bringing it back as
     // an option; only the (cheaper, temporally-chained — see below) line segments remain.
-    public const float PathSegmentWidth = 1f;
 
     // A segment only connects two points that were actually consecutive samples FROM THE SAME PLAYER's walk
     // (see lastCommittedPoint below) — never nearest-neighbor across the whole accumulated point cloud, which

@@ -18,7 +18,6 @@ internal static unsafe class CliffhangerAutomation
     private const uint ChickDataId = 1010469;
     private const uint BombDataId = 3782;
     private const float BombAvoidRadius = 8f;
-    private const float TurnThresholdRadians = 0.14f; // ~8 degrees
 
     // Actual blast radius is unknown (never confirmed against a real explosion hitbox) — 6 units
     // is a rough guess based on the bomb's visible ring size relative to BombAvoidRadius (which was
@@ -192,11 +191,10 @@ internal static unsafe class CliffhangerAutomation
     // start) into a single click instead of pressing each of the 3 test buttons in order by hand.
     // 0 = not running; 1/2/3 = currently walking to/attempting the corresponding step.
     private static int sequentialTestStep;
-    private static Vector3 sequentialStart, sequentialJump, sequentialNextStart;
+    private static Vector3 sequentialJump, sequentialNextStart;
 
     public static void StartSequentialJumpTest(Vector3 start, Vector3 jump, Vector3 nextStart)
     {
-        sequentialStart = start;
         sequentialJump = jump;
         sequentialNextStart = nextStart;
         sequentialTestStep = 1;

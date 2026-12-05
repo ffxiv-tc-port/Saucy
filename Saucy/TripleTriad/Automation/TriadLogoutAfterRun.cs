@@ -30,8 +30,6 @@ internal static unsafe class TriadLogoutAfterRun
     /// <summary>YesAlready 確定不會按確認框的期限；null＝問不到，確認框交給 YesAlready 或使用者。</summary>
     private static DateTime? claimUntilUtc;
 
-    public static bool IsPending => stage != Stage.Idle;
-
     public static void Schedule()
     {
         stage = Stage.WaitingToSend;
