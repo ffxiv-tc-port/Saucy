@@ -159,7 +159,8 @@ internal static class GameKeyInput
         return fg != nint.Zero && TryFindGameWindow(out var gameHwnd) && fg == gameHwnd;
     }
 
-    private static bool TryFindGameWindow(out nint hwnd)
+    /// <summary>本行程的 FFXIVGAME 視窗（同機多開時不會拿到別的客戶端）。</summary>
+    internal static bool TryFindGameWindow(out nint hwnd)
     {
         hwnd = nint.Zero;
         var current = nint.Zero;

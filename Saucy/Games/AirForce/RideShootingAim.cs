@@ -9,12 +9,6 @@ internal static unsafe class RideShootingAim
     private static extern bool SetCursorPos(int x, int y);
 
     [DllImport("user32.dll")]
-    private static extern nint FindWindowEx(nint hWndParent, nint hWndChildAfter, string lpszClass, string? lpszWindow);
-
-    [DllImport("user32.dll")]
-    private static extern int GetWindowThreadProcessId(nint hWnd, out int lpdwProcessId);
-
-    [DllImport("user32.dll")]
     private static extern nint SendMessage(nint hWnd, uint msg, nint wParam, nint lParam);
 
     private const uint WM_LBUTTONDOWN = 0x0201;
@@ -36,7 +30,7 @@ internal static unsafe class RideShootingAim
     /// </summary>
     public static void FireClick(Vector2 screen)
     {
-        if (!TryFindGameWindow(out var hwnd))
+        if (!global::Saucy.Framework.GameKeyInput.TryFindGameWindow(out var hwnd))
         {
             return;
         }
@@ -44,23 +38,6 @@ internal static unsafe class RideShootingAim
         var lParam = ((nint)(short)screen.Y << 16) | ((nint)(short)screen.X & 0xFFFF);
         SendMessage(hwnd, WM_LBUTTONDOWN, MK_LBUTTON, lParam);
         SendMessage(hwnd, WM_LBUTTONUP, nint.Zero, lParam);
-    }
-
-    private static bool TryFindGameWindow(out nint hwnd)
-    {
-        hwnd = nint.Zero;
-        var current = nint.Zero;
-        while ((current = FindWindowEx(nint.Zero, current, "FFXIVGAME", null)) != nint.Zero)
-        {
-            GetWindowThreadProcessId(current, out var pid);
-            if (pid == Environment.ProcessId)
-            {
-                hwnd = current;
-                return true;
-            }
-        }
-
-        return false;
     }
 
     public static bool VerifyLayoutParity(out string detail)
