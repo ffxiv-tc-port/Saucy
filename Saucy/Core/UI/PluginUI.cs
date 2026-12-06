@@ -1,5 +1,4 @@
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 using ECommons.GameHelpers;
@@ -20,7 +19,6 @@ public unsafe partial class PluginUI : Window
     private const long DeltaVisibleMs = 30_000;
 
     private const uint MgpItemId = 29;
-    private const string KagekazuKofiUrl = "https://ko-fi.com/kagekazu";
 
     private static readonly string[] SidebarLabels =
     [
@@ -56,14 +54,6 @@ public unsafe partial class PluginUI : Window
         {
             MinimumSize = new(280, 240), MaximumSize = new(float.MaxValue, float.MaxValue)
         };
-
-        TitleBarButtons.Add(new()
-        {
-            ShowTooltip = () => ImGui.SetTooltip("♥ Ko-fi (to support my gacha addiction)".Loc()),
-            Icon = FontAwesomeIcon.Heart,
-            IconOffset = new(1, 1),
-            Click = _ => ShellStart(KagekazuKofiUrl)
-        });
     }
 
     public bool Enabled { get; set; } = false;
