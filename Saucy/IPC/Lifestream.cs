@@ -52,6 +52,11 @@ internal static class Lifestream
 
     private static readonly LifestreamForeignAbort foreignAbort = new();
 
+    /// <summary>時段排程出發前呼叫（framework 執行緒）：true＝別人開的流程在跑、讓位；沒載入、問不到、或是 Saucy 自己那一趟＝false。</summary>
+    public static bool ShouldYieldScheduledMove() =>
+        IsInstalled && TryIsBusy(out var busy) &&
+        LifestreamForeignAbort.YieldsToForeign(scheduled: true, busy, ownership.Owner != null);
+
     /// <summary>Saucy 要自己用 vnavmesh 開走前呼叫（framework 執行緒）：Lifestream 正在跑別人（使用者或別的插件）開的流程時請它整條停下。
     /// 沒載入、問不到或中止失敗都不擋呼叫端，照舊開走。回傳有沒有送出中止。</summary>
     public static bool TryAbortForeignBeforeOwnMove(string requester)

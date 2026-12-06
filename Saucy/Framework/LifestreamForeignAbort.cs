@@ -12,10 +12,16 @@ internal sealed class LifestreamForeignAbort
     private bool sentBefore;
     private long lastSentAtMs;
 
+    /// <summary>Lifestream 正在跑別人（使用者或別的插件）開的流程。沒載入、問不到時呼叫端傳 <paramref name="busy"/>＝false。</summary>
+    public static bool IsForeignTrip(bool busy, bool ownTripActive) => busy && !ownTripActive;
+
+    /// <summary>回 true＝讓位（不中止別人的、不出發）。只有時段排程讓位；手動「立即移動」是使用者當下要走，照舊走 <see cref="ShouldAbort"/>。</summary>
+    public static bool YieldsToForeign(bool scheduled, bool busy, bool ownTripActive) => scheduled && IsForeignTrip(busy, ownTripActive);
+
     /// <summary><paramref name="busy"/>＝Lifestream 現在忙；<paramref name="ownTripActive"/>＝那一趟是 Saucy 自己送的。回 true＝現在送中止（並記下時間）。</summary>
     public bool ShouldAbort(bool busy, bool ownTripActive, long nowMs)
     {
-        if (!busy || ownTripActive)
+        if (!IsForeignTrip(busy, ownTripActive))
         {
             return false;
         }

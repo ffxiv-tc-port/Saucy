@@ -14,7 +14,7 @@ internal static unsafe partial class GateScheduleAutomation
     /// <summary>Public so the Event Coordinator panel's "立即移動至最近的" button can trigger the
     /// same nearest-spot navigation immediately, without waiting for the :55/:15/:35 window.
     /// Returns true once interacted (or nothing usable to navigate to).</summary>
-    /// <param name="scheduled">true＝:55／:15／:35 時段排程呼叫：出發前先讓位給 Saucy 自己的流程與對話／事件（見 <see cref="ScheduledDepartureBlock"/>）。</param>
+    /// <param name="scheduled">true＝:55／:15／:35 時段排程呼叫：出發前先讓位給 Saucy 自己的流程與對話／事件（見 <see cref="ScheduledDepartureBlock"/>），以及別人開的 Lifestream 流程（不中止它）。</param>
     public static bool NavigateToNearestCoordinator(bool scheduled = false)
     {
         if (!Player.Available || C.GoldSaucerGates.EventCoordinatorSpots.Count == 0)
@@ -32,7 +32,7 @@ internal static unsafe partial class GateScheduleAutomation
     }
 
     /// <summary>時段排程出發前的讓位判斷：回原因＝這個時段不出發；null＝可以出發。換區中另外處理（只是這一幀先不出發）。</summary>
-    /// <remarks>只看 Saucy 自己的流程與遊戲狀態；別的插件（例如 Lifestream）在忙時照舊由 <see cref="Lifestream.TryAbortForeignBeforeOwnMove"/> 處理。</remarks>
+    /// <remarks>只看 Saucy 自己的流程與遊戲狀態；別人開的 Lifestream 流程另由 <see cref="Lifestream.ShouldYieldScheduledMove"/> 判（讓位、不中止）。</remarks>
     internal static string? ScheduledDepartureBlock()
     {
         if (GoldSaucerNavigator.IsActive)
@@ -130,6 +130,14 @@ internal static unsafe partial class GateScheduleAutomation
             if (scheduled && ScheduledDepartureBlock() is { } blocked)
             {
                 SkipCoordinatorWindow(blocked);
+                return false;
+            }
+
+            // 一個時段只會走到這裡一次（SkipCoordinatorWindow 記下時段），聊天提示因此不會洗版。
+            if (scheduled && Lifestream.ShouldYieldScheduledMove())
+            {
+                SkipCoordinatorWindow("Lifestream 正在跑別的流程（你或別的插件開的），不打斷它");
+                Svc.Chat.Print("[Saucy] " + "Not walking to the Event Coordinator this slot: Lifestream is busy with something you or another plugin started, so Saucy won't interrupt it.".Loc());
                 return false;
             }
 
