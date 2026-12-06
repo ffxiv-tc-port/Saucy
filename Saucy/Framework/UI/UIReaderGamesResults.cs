@@ -97,7 +97,7 @@ public class UIReaderGamesResults : IUIReader
         }
 
         ref var uld = ref baseNode->UldManager;
-        if (uld.NodeListCount <= 4)
+        if (uld.NodeList == null || uld.NodeListCount <= 4)
         {
             return false;
         }
@@ -115,7 +115,7 @@ public class UIReaderGamesResults : IUIReader
         }
 
         ref var innerUld = ref component->UldManager;
-        if (innerUld.NodeListCount <= 2)
+        if (innerUld.NodeList == null || innerUld.NodeListCount <= 2)
         {
             return false;
         }
@@ -133,7 +133,7 @@ public class UIReaderGamesResults : IUIReader
         }
 
         ref var deepestUld = ref innerComponent->UldManager;
-        if (deepestUld.NodeListCount <= 1)
+        if (deepestUld.NodeList == null || deepestUld.NodeListCount <= 1)
         {
             return false;
         }
