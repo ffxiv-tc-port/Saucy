@@ -144,10 +144,10 @@ public unsafe partial class JumboCactpotModule : Module
 
         // DR 驗證過的送出方式：帶號碼的單一 int callback 等同「把號碼填進欄位並按下購買」，
         // 之後遊戲自己跳出扣款確認框。我們到此為止。
+        ArmPurchaseConfirm(number, now);
         Callback.Fire(panel, true, number);
 
         flow.MarkSubmitted((nint)panel, now);
-        ArmPurchaseConfirm(number, now);
         LastAction =
             $"已填入 {number:D4} 號並叫出購買確認框（本週第 {ticketIndex + 1}/{WeeklyTicketCount} 張）" +
             (C.JumboCactpotAutoConfirmPurchase ? "，「自動確認購買」開著" : "，請自己按下確認");

@@ -206,9 +206,11 @@ internal static unsafe class JumboCactpotTrail
         {
             // 自動對話接手過的對話由它自己提示；這裡只管「整段對話都沒有自動對話」。
             menuHintShown = true;
-            var reason = C.JumboCactpotAutoTalkOnArrival
-                ? "no automatic talk took over this conversation (this week's three are known to be bought, or it was just cancelled)".Loc()
-                : "\"Talk to the broker and pick join for you\" is off".Loc();
+            var reason = JumboCactpotHalt.IsActive
+                ? "Jumbo Cactpot automation is on emergency stop".Loc()
+                : C.PickJoinWhenYouTalk()
+                    ? "no automatic talk took over this conversation (this week's three are known to be bought, or it was just cancelled)".Loc()
+                    : "\"Also pick join when you talk to the broker yourself\" is off".Loc();
             Svc.Chat.Print("[Saucy] " + "Jumbo Cactpot: the automatic menu pick did not start (reason: ??). Please pick \"join\" yourself.".Loc(reason));
         }
     }
@@ -299,9 +301,14 @@ internal static unsafe class JumboCactpotTrail
             return "進行中";
         }
 
-        return C.JumboCactpotAutoTalkOnArrival
-            ? "沒在跑——這段對話沒有被接手（本週三張已知買完，或剛被取消）"
-            : "沒在跑——「替你跟發放員對話並選『參加』」沒勾";
+        if (JumboCactpotHalt.IsActive)
+        {
+            return "沒在跑——仙人仙彩自動化急停中";
+        }
+
+        return C.PickJoinWhenYouTalk()
+            ? "沒在跑——這段對話沒有被接手（本週三張已知買完、接手前選單就開著，或剛被取消）"
+            : "沒在跑——「自己跟發放員對話時也替你選『參加』」沒勾";
     }
 
     private static string NpcLabel => npc == PrizeExchangeId ? "獎品兌換員" : "仙人仙彩發放員";

@@ -136,10 +136,18 @@ public class Configuration : IPluginConfiguration
     public JumboCactpotTicketNumber[] JumboCactpotTicketNumbers { get; set; } =
         [new(), new(), new()];
 
-    /// <summary>仙人仙彩：在發放員選單替使用者選「參加仙人仙彩有獎競猜」。三種情況開始：導航抵達發放員、
-    /// 不論怎麼走來而在發放員旁站定、或使用者自己開始跟發放員對話；號碼由本模組填，發放員的對話交給 YesAlready 或使用者。
+    /// <summary>仙人仙彩：替使用者跟發放員對話並在選單選「參加仙人仙彩有獎競猜」。兩種情況開始：導航抵達發放員、
+    /// 剛被導航（vnavmesh 路徑，例如別的插件帶路）帶到發放員旁站定；號碼由本模組填，發放員的對話交給 YesAlready 或使用者。
+    /// 使用者自己開口的情況由 <see cref="JumboCactpotPickJoinWhenYouTalk"/> 管。
     /// 只在 JumboCactpot 模組啟用時生效。false（預設）＝維持只移動、選中 NPC。成員名不改：改了既有設定會重置。</summary>
     public bool JumboCactpotAutoTalkOnArrival { get; set; } = false;
+
+    /// <summary>仙人仙彩：使用者自己開始跟發放員對話時，也替他在選單選「參加」（選單出現後先在聊天欄倒數，期間他選別的、選單關了或移動就退開）。
+    /// null（預設）＝跟著 <see cref="JumboCactpotAutoTalkOnArrival"/>，沿用拆出這個選項之前的行為；使用者勾或取消過一次就各自獨立。
+    /// 只在 JumboCactpot 模組啟用時生效；讀值一律走 <see cref="PickJoinWhenYouTalk"/>。</summary>
+    public bool? JumboCactpotPickJoinWhenYouTalk { get; set; } = null;
+
+    public bool PickJoinWhenYouTalk() => JumboCactpotPickJoinWhenYouTalk ?? JumboCactpotAutoTalkOnArrival;
 
     /// <summary>仙人仙彩：Saucy 填好號碼後，也替使用者按該張的購買確認（扣金碟幣）與接著的「要不要再買一次？」。
     /// 只按 Saucy 剛填的那個號碼的確認框，按前在確認框 PreSetup 請 YesAlready 暫停是／否確認框，問不到就不按。false（預設）＝使用者自己按。</summary>

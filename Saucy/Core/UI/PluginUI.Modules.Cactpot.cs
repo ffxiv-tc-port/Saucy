@@ -166,6 +166,22 @@ public unsafe partial class PluginUI
         }
     }
 
+    /// <summary>急停中才畫：說明＋「解除急停」鈕。導航頁與仙人仙彩分頁共用，<paramref name="idSuffix"/> 區分按鈕 ID。</summary>
+    private static void DrawJumboCactpotHaltRow(string idSuffix)
+    {
+        if (!global::Saucy.JumboCactpot.JumboCactpotHalt.IsActive)
+        {
+            return;
+        }
+
+        SaucyTheme.TextWarning("Jumbo Cactpot automation is on emergency stop (no auto-talk, no auto-confirm).".Loc());
+        ImGui.SameLine();
+        if (ImGui.Button("Resume".Loc() + "##JumboCactpotHaltResume" + idSuffix))
+        {
+            global::Saucy.JumboCactpot.JumboCactpotHalt.Release();
+        }
+    }
+
     private static void DrawJumboCactpotPanel()
     {
         DrawPanelHeader("Jumbo Cactpot".Loc(), "Weekly lottery".Loc());
@@ -177,6 +193,7 @@ public unsafe partial class PluginUI
         }
 
         ImGui.TextWrapped("When enabled, opening the Jumbo Cactpot ticket purchase panel automatically fills in the numbers and brings up the purchase confirmation. When disabled, no listener is registered and manual purchases are not intercepted.".Loc());
+        DrawJumboCactpotHaltRow("Tab");
 
         if (enabled)
         {
@@ -240,11 +257,26 @@ public unsafe partial class PluginUI
             }
             if (ImGui.IsItemHovered())
             {
-                ImGui.SetTooltip(("Starts in three cases: you press Go on the Jumbo Cactpot row of the Navigation panel and the walk reaches the broker; you stop next to the broker for a second however you got there (for example another plugin's \"take me there\"); or you start talking to the broker yourself. Logging in, zoning or loading never starts it, and standing next to the broker starts it only once per approach.\n" +
+                ImGui.SetTooltip(("Starts in two cases: you press Go on the Jumbo Cactpot row of the Navigation panel and the walk reaches the broker; or a navigation path (vnavmesh, for example another plugin's \"take me there\") has just ended within 8 yalms of the broker and you stop there for a second. Walking up on your own and standing there does not start it; talking to the broker yourself is the next option. Logging in, zoning or loading never starts it, and it starts only once per approach.\n" +
                                   "It picks \"join\" in the broker's menu once per trip and stops as soon as the ticket panel opens. This module then fills in the number.\n" +
                                   "The broker's dialog is handled by YesAlready or by you. Purchase confirmations are pressed by Saucy only if \"Auto-confirm purchase\" below is on.\n" +
                                   "While waiting for the menu it asks YesAlready to pause its SelectString option picking for a few seconds at a time, so the two never pick at the same time; if YesAlready cannot be asked, it leaves the menu to you and says so in chat.\n" +
-                                  "If you move on your own while it is walking up to the broker, it stops (when it started from standing next to the broker or from your own talk) or pauses until you stop for 2 seconds (Navigation trips). Stop it any time with Stop on the Navigation panel.").Loc());
+                                  "If you move on your own while it is walking up to the broker, it stops (when it started after being guided next to the broker) or pauses until you stop for 2 seconds (Navigation trips). Stop on the Navigation panel stops it and puts Jumbo Cactpot automation on emergency stop until you press Resume.").Loc());
+            }
+
+            ImGui.Dummy(new(0, 4));
+            var pickOwn = C.PickJoinWhenYouTalk();
+            if (ImGui.Checkbox("Also pick join when you talk to the broker yourself".Loc() + "##JumboCactpotPickJoinWhenYouTalk", ref pickOwn))
+            {
+                C.JumboCactpotPickJoinWhenYouTalk = pickOwn;
+                C.Save();
+            }
+            if (ImGui.IsItemHovered())
+            {
+                ImGui.SetTooltip(("When you start talking to the Jumbo Cactpot broker yourself, Saucy waits for the \"what would you like to do?\" menu, says in chat that it will pick \"join\" in 3 seconds, and then picks it. Once per conversation.\n" +
+                                  "To do something else (for example view the purchase rewards or past winners), just pick it yourself within those 3 seconds: if you pick another option, the menu closes or you move, Saucy steps back and picks nothing.\n" +
+                                  "Until you change this box it follows \"Talk to the broker and pick join for you\" above, so existing settings behave as before.\n" +
+                                  "It never starts if the menu was already open when Saucy noticed the conversation (for example right after the plugin reloaded), and the same YesAlready pause as above applies.").Loc());
             }
 
             ImGui.Dummy(new(0, 4));
@@ -275,7 +307,12 @@ public unsafe partial class PluginUI
 
         if (enabled && C.JumboCactpotAutoTalkOnArrival)
         {
-            SaucyTheme.TextMuted("Exception you turned on: arriving at the broker (by Navigation or by standing next to them) or talking to them yourself makes Saucy pick \"join\" once.".Loc());
+            SaucyTheme.TextMuted("Exception you turned on: arriving at the broker by Navigation, or stopping next to them right after a navigation path brought you there, makes Saucy talk to them and pick \"join\" once.".Loc());
+        }
+
+        if (enabled && C.PickJoinWhenYouTalk())
+        {
+            SaucyTheme.TextMuted("Exception you turned on: when you talk to the broker yourself, Saucy counts down 3 seconds in chat and then picks \"join\"; pick something else yourself to stop it.".Loc());
         }
 
         var module = global::Saucy.Saucy.ModuleManager.GetModule<global::Saucy.JumboCactpot.JumboCactpotModule>();

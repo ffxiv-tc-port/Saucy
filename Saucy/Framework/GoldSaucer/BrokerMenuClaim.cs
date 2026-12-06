@@ -44,4 +44,8 @@ internal sealed class BrokerMenuClaim(TimeSpan length, Func<int, bool> pause, Ac
     public bool Covers(DateTime menuSeenUtc) =>
         claimedFromUtc is { } from && claimedUntilUtc is { } until &&
         menuSeenUtc >= from && menuSeenUtc <= until;
+
+    /// <summary>此刻仍在認領期間內（YesAlready 的選項還暫停著）：按下去的那一刻也要在期間內。</summary>
+    public bool IsActiveAt(DateTime now) =>
+        claimedFromUtc is { } from && claimedUntilUtc is { } until && now >= from && now <= until;
 }

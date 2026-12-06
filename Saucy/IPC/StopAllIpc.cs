@@ -11,6 +11,7 @@ namespace Saucy.IPC;
 /// <summary>急停端點 <c>Saucy.StopAll</c>（Action&lt;string&gt;，參數是呼叫端署名，寫進記錄）。</summary>
 /// <remarks>任何執行緒都可以呼叫、不會擲例外給呼叫端：在 framework 執行緒上當場停；其他執行緒只排隊，下一幀由 <see cref="ProcessPending"/> 停。
 /// 停止點與 <c>/saucy stop</c> 共用 <see cref="StopNow"/>（同一份清單，含金碟導航／仙人微彩／仙人仙彩／GATE 手動觸發與定時走去活動解說員／孤樹無援連續遊玩）；不改、不存設定。
+/// 仙人仙彩另外關上 <see cref="JumboCactpotHalt"/>（不存檔），使用者按「解除急停」才恢復。
 /// 刻意只提供停止、不提供開始：開始一律要使用者自己按。</remarks>
 internal sealed class StopAllIpc : IDisposable
 {
@@ -126,7 +127,7 @@ internal sealed class StopAllIpc : IDisposable
         Step("九宮幻卡自動化", () => TriadRunSession.StopAllAutomation(announce: false));
         Step("金碟導航", () => GoldSaucerNavigator.Cancel());
         Step("仙人微彩自動遊玩", () => MiniCactpotAutoPlay.Cancel());
-        Step("仙人仙彩自動對話", () => JumboCactpotAutoTalk.Cancel());
+        Step("仙人仙彩自動對話與自動確認購買", () => JumboCactpotHalt.Engage(label));
         Step("GATE 手動觸發", () =>
         {
             if (GateScheduleAutomation.CancelManualTriggers())

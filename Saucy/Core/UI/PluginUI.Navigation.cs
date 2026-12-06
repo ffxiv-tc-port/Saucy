@@ -18,6 +18,7 @@ public unsafe partial class PluginUI
         DrawPanelHeader("Navigation".Loc(), "Travel to Gold Saucer activities".Loc());
 
         DrawNavigationStatus();
+        DrawJumboCactpotHaltRow("Nav");
 
         ImGui.Dummy(new(0, 4));
         ImGui.TextWrapped("Pick an activity to walk there. Teleports into the Gold Saucer if needed and uses the Saucer's aethernet when that saves a long walk.".Loc());
@@ -71,7 +72,7 @@ public unsafe partial class PluginUI
             ImGui.SameLine();
             if (ImGui.Button($"{"Stop".Loc()}##JumboCactpotAutoTalkStop"))
             {
-                JumboCactpotAutoTalk.Cancel();
+                JumboCactpotHalt.Engage("導航頁「停止」");
             }
 
             return;
