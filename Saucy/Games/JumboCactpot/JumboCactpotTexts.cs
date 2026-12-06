@@ -105,18 +105,28 @@ internal sealed class JumboCactpotTexts
 
     public bool IsBuyAgain(string prompt) => buyAgain?.IsMatch(GameTextTemplate.Normalize(prompt)) == true;
 
-    /// <summary>是購買確認框，而且買的正是 <paramref name="number"/> 號（四位數、前補零）。</summary>
+    /// <summary>是購買確認框，而且號碼巨集（Digit）那一段正是 <paramref name="number"/>；只比那一段，金額裡剛好含這串數字也不算。</summary>
     public bool IsPurchaseConfirmFor(string prompt, int number)
     {
-        var normalized = GameTextTemplate.Normalize(prompt);
-        return purchaseConfirm?.IsMatch(normalized) == true && normalized.Contains(number.ToString("D4"), System.StringComparison.Ordinal);
+        if (purchaseConfirm?.Match(GameTextTemplate.Normalize(prompt)) is not { Success: true } m)
+        {
+            return false;
+        }
+
+        var digits = m.Groups[NumberGroup];
+        return digits.Success && int.TryParse(digits.ValueSpan, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var shown) &&
+               shown == number;
     }
 
-    /// <summary>同 <see cref="GameTextTemplate.Build"/>，另外接受補零的號碼巨集（Digit，購買確認框的 NNNN 號）；其他巨集照樣不建。</summary>
+    private const string NumberGroup = "number";
+
+    /// <summary>同 <see cref="GameTextTemplate.Build"/>，另外接受補零的號碼巨集（Digit，購買確認框的 NNNN 號），擷取成 <see cref="NumberGroup"/>；
+    /// 其他巨集、或 Digit 不只一個（分不出哪個是號碼）時照樣不建。</summary>
     private static Regex? BuildPurchaseTemplate(ReadOnlySeString row)
     {
         var pattern = new StringBuilder(@"\A");
         var hasFixedText = false;
+        var hasNumber = false;
         foreach (var payload in row)
         {
             if (payload.Type == ReadOnlySePayloadType.Text)
@@ -144,15 +154,16 @@ internal sealed class JumboCactpotTexts
                 case MacroCode.Kilo:
                     pattern.Append("[0-9,]+");
                     break;
-                case MacroCode.Digit:
-                    pattern.Append("[0-9]+");
+                case MacroCode.Digit when !hasNumber:
+                    hasNumber = true;
+                    pattern.Append("(?<").Append(NumberGroup).Append(">[0-9]+)");
                     break;
                 default:
                     return null;
             }
         }
 
-        return hasFixedText ? new Regex(pattern.Append(@"\z").ToString(), RegexOptions.CultureInvariant) : null;
+        return hasFixedText && hasNumber ? new Regex(pattern.Append(@"\z").ToString(), RegexOptions.CultureInvariant) : null;
     }
 
     public static string LabelOf(uint row)
