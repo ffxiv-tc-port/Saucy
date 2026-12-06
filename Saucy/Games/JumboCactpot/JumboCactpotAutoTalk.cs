@@ -5,6 +5,7 @@ using FFXIVClientStructs.FFXIV.Component.GUI;
 using Saucy.Framework;
 using Saucy.Framework.GoldSaucer;
 using Saucy.IPC;
+using Saucy.MiniCactpot;
 using System;
 using System.Numerics;
 using GoldSaucerTalk = Lumina.Excel.Sheets.GoldSaucerTalk;
@@ -12,9 +13,10 @@ using GoldSaucerTalk = Lumina.Excel.Sheets.GoldSaucerTalk;
 namespace Saucy.JumboCactpot;
 
 /// <summary>
-/// 從「導航」抵達仙人仙彩發放員之後的接手：跟發放員對話、在「要做什麼？」選單選「參加仙人仙彩有獎競猜」，購票面板一開就結束。
-/// 號碼由 <see cref="JumboCactpotModule"/> 填；對話、購票確認與「要不要再買一次？」交給使用者的 YesAlready 或使用者自己。
-/// 只由 <see cref="GoldSaucerNavigator"/> 抵達時啟動。
+/// 抵達仙人仙彩發放員之後的接手：跟發放員對話、在「要做什麼？」選單選「參加仙人仙彩有獎競猜」，購票面板一開就結束。
+/// 號碼由 <see cref="JumboCactpotModule"/> 填；發放員的對話交給使用者的 YesAlready 或使用者自己。
+/// 三種開始方式（同一個開關）：<see cref="GoldSaucerNavigator"/> 抵達；不論怎麼走來、在發放員旁站定（<see cref="MiniCactpotArrivalPolicy"/>，
+/// 規則與仙人微彩相同）；使用者自己開始跟發放員對話（每段對話最多一次，只負責選單）。後兩種你一移動就停，不追著發放員走。
 /// </summary>
 /// <remarks>
 /// 契約：只在 framework 執行緒呼叫；物件與視窗每幀重查，跨幀只留位址做等值比較，從不解參。
@@ -61,8 +63,34 @@ internal static unsafe class JumboCactpotAutoTalk
     private static readonly TimeSpan IdleEnd = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan OverallTimeout = TimeSpan.FromMinutes(5);
 
+    /// <summary>站定接手時最多替你走近這麼遠（水平米）；更遠就不是「站在發放員旁」。</summary>
+    private const float PassiveApproachMaxDistance = MiniCactpotArrivalPolicy.NearDistance + 1f;
+
+    private const long ArrivalCheckIntervalMs = 200;
+    private const long ArrivalErrorBackoffMs = 30_000;
+
+    private static readonly ConditionFlag[] ArrivalBusyFlags =
+    [
+        ConditionFlag.Occupied, ConditionFlag.Occupied30, ConditionFlag.OccupiedInEvent, ConditionFlag.OccupiedInQuestEvent,
+        ConditionFlag.Occupied33, ConditionFlag.OccupiedInCutSceneEvent, ConditionFlag.Occupied38, ConditionFlag.Occupied39,
+        ConditionFlag.OccupiedSummoningBell, ConditionFlag.WatchingCutscene, ConditionFlag.WatchingCutscene78, ConditionFlag.InCombat
+    ];
+
+    private static readonly MiniCactpotArrivalPolicy Arrival = new();
     private static Session? session;
     private static string? joinOptionText;
+    private static long nextArrivalCheckMs;
+    private static bool watchErrorLogged;
+
+    /// <summary>這段跟發放員的對話已經處理過（接手過，或判斷過不接手）；對話結束才清。</summary>
+    private static bool conversationHandled;
+
+    private enum StartKind : byte
+    {
+        Navigation,
+        StoodNearby,
+        TalkedYourself
+    }
 
     public static bool IsActive => session != null;
 
@@ -83,19 +111,29 @@ internal static unsafe class JumboCactpotAutoTalk
             return;
         }
 
+        Begin(StartKind.Navigation);
+        Log($"抵達發放員，開始自動對話（{GoldSaucerEventTracker.DescribeWeeklyTickets()}）");
+    }
+
+    private static Session Begin(StartKind kind)
+    {
         var now = DateTime.UtcNow;
-        session = new Session
+        Arrival.Disarm();
+        var s = new Session
         {
+            Kind = kind,
             StartedUtc = now,
             LastActivityUtc = now,
             WaitingSinceUtc = now,
             Status = "Jumbo Cactpot: talking to the broker...".Loc()
         };
-        Log($"抵達發放員，開始自動對話（{GoldSaucerEventTracker.DescribeWeeklyTickets()}）");
+        session = s;
+        return s;
     }
 
     public static void Cancel(bool announce = true)
     {
+        Arrival.Disarm();
         if (session is not { } s)
         {
             return;
@@ -113,9 +151,16 @@ internal static unsafe class JumboCactpotAutoTalk
     {
         if (session is not { } s)
         {
+            TickWatch();
             return;
         }
 
+        if (InBrokerConversation())
+        {
+            conversationHandled = true;
+        }
+
+        Arrival.Disarm();
         try
         {
             TickSession(s, DateTime.UtcNow);
@@ -127,6 +172,132 @@ internal static unsafe class JumboCactpotAutoTalk
             Stop(s, "an unexpected error occurred".Loc());
         }
     }
+
+    /// <summary>沒有進行中的一趟時：看你是不是自己開始跟發放員對話、或走到發放員旁站定。出錯就退避、只記一次。</summary>
+    private static void TickWatch()
+    {
+        try
+        {
+            if (InBrokerConversation())
+            {
+                if (!conversationHandled)
+                {
+                    conversationHandled = true;
+                    ObserveTalkStart();
+                }
+
+                return;
+            }
+
+            conversationHandled = false;
+            var nowMs = Environment.TickCount64;
+            if (nowMs < nextArrivalCheckMs)
+            {
+                return;
+            }
+
+            nextArrivalCheckMs = nowMs + ArrivalCheckIntervalMs;
+            ObserveArrival(nowMs);
+        }
+        catch (Exception ex)
+        {
+            nextArrivalCheckMs = Environment.TickCount64 + ArrivalErrorBackoffMs;
+            if (!watchErrorLogged)
+            {
+                watchErrorLogged = true;
+                Svc.Log.Error(ex, $"[{LogTag}] 判斷是否要接手時發生例外，30 秒後重試（之後的同類錯誤不再記）");
+            }
+        }
+    }
+
+    private static bool InBrokerConversation() =>
+        GoldSaucerVenue.InSaucer &&
+        (Svc.Condition[ConditionFlag.OccupiedInQuestEvent] || Svc.Condition[ConditionFlag.OccupiedInEvent]) &&
+        Svc.Targets.Target?.BaseId == GoldSaucerVenue.JumboCactpotBrokerId;
+
+    private static bool KnownAllBought() =>
+        GoldSaucerEventTracker.TryGetJumboTicketsBought(out var bought, out _, out _) && bought >= Configuration.JumboCactpotTicketsPerWeek;
+
+    /// <summary>你自己開始跟發放員對話：只接手選單（不送互動）。選單要在 YesAlready 讓開之後才出現，所以第一幀就先認領。</summary>
+    private static void ObserveTalkStart()
+    {
+        if (!C.JumboCactpotAutoTalkOnArrival || !IsModuleActive())
+        {
+            return;
+        }
+
+        if (KnownAllBought())
+        {
+            Log("你開始跟發放員對話，但本週三張已知買完，不替你選選單");
+            return;
+        }
+
+        var s = Begin(StartKind.TalkedYourself);
+        s.Engaged = true;
+        s.Claim.Renew(DateTime.UtcNow);
+        Log($"你自己開始跟發放員對話，接手選「參加」（{GoldSaucerEventTracker.DescribeWeeklyTickets()}）");
+        Svc.Chat.Print("[Saucy] " + "Jumbo Cactpot: you are talking to the broker, so Saucy will pick \"join\" in the menu for you.".Loc());
+    }
+
+    /// <summary>不經導航、走到發放員旁站定時接手；規則同仙人微彩（<see cref="MiniCactpotArrivalPolicy"/>），只是站在附近就算，不在互動距離內會替你走近一次。</summary>
+    private static void ObserveArrival(long nowMs)
+    {
+        if (!C.JumboCactpotAutoTalkOnArrival || !GoldSaucerVenue.InSaucer || !IsModuleActive())
+        {
+            Arrival.Reset();
+            return;
+        }
+
+        // 城內傳送的讀取畫面：保留狀態，傳送前後的位置差才看得出「離開過」。
+        if (!Player.Available || Svc.Condition[ConditionFlag.BetweenAreas] || Svc.Condition[ConditionFlag.BetweenAreas51])
+        {
+            return;
+        }
+
+        var player = Player.Position;
+        var broker = ObjectHelper.FindNearestByBaseId(GoldSaucerVenue.JumboCactpotBrokerId);
+        var distance = broker == null ? float.NaN : GoldSaucerVenue.HorizontalDistance(player, broker.Position);
+        var near = broker != null && distance <= MiniCactpotArrivalPolicy.NearDistance;
+        var busy = near && IsArrivalBusy();
+        var moving = near && IsArrivalMoving();
+        var decision = Arrival.Decide(nowMs, player, distance, near, busy, moving, KnownAllBought(), out var note);
+        switch (note)
+        {
+            case MiniCactpotArrivalPolicy.Note.KnownZero:
+                Log("站定在發放員旁，但本週三張已知買完，不自動對話");
+                break;
+            case MiniCactpotArrivalPolicy.Note.Busy:
+                Log("在發放員旁時正在對話、事件或選單中（多半是你自己先開始了），這次靠近不以「站定」接手");
+                break;
+        }
+
+        if (decision != MiniCactpotArrivalPolicy.Decision.Fire)
+        {
+            return;
+        }
+
+        Begin(StartKind.StoodNearby);
+        Log($"走到發放員旁站定（{distance:0.0} 米，不是經由 Saucy 導航），開始自動對話（{GoldSaucerEventTracker.DescribeWeeklyTickets()}）");
+        Svc.Chat.Print("[Saucy] " + "Jumbo Cactpot: you are standing next to the broker, so Saucy is talking to them. Move to cancel.".Loc());
+    }
+
+    private static bool IsArrivalBusy()
+    {
+        foreach (var flag in ArrivalBusyFlags)
+        {
+            if (Svc.Condition[flag])
+            {
+                return true;
+            }
+        }
+
+        return TalkHelper.IsVisible() || SelectYesnoHelper.IsVisible() || SelectStringHelper.IsNpcListMenuVisible() || IsInputVisible();
+    }
+
+    /// <summary>角色還在被帶著走、你按著移動鍵，或現在不能互動：都還不算站定。</summary>
+    private static bool IsArrivalMoving() =>
+        GoldSaucerNavigator.IsActive || MiniCactpotAutoPlay.IsActive || Vnavmesh.IsMoving() || Lifestream.IsBusyNow() ||
+        GoldSaucerNavigator.IsManualMovementRequested() || !Player.Interactable || Player.IsAnimationLocked;
 
     private static void TickSession(Session s, DateTime now)
     {
@@ -228,6 +399,9 @@ internal static unsafe class JumboCactpotAutoTalk
         // 使用者自己動了就讓位：不重送靠近路徑，停手 2 秒再接續一次；讓位太久就停下這一趟。
         switch (s.Steer.Tick(ownsPath: s.NavOwned, busy: false, out var paused))
         {
+            case ManualSteerYield.Result.Hold when s.Passive && s.Steer.Yielding:
+                Stop(s, "manual movement detected".Loc());
+                return;
             case ManualSteerYield.Result.Hold:
                 s.Status = "Jumbo Cactpot: paused while you move on your own...".Loc();
                 return;
@@ -259,6 +433,13 @@ internal static unsafe class JumboCactpotAutoTalk
 
         var inRange = InteractRangeCheck.IsWithinRange(broker, LogTag) ??
                       GoldSaucerVenue.HorizontalDistance(Player.Position, broker.Position) <= FallbackInteractRange;
+        if (!inRange && s.Passive && GoldSaucerVenue.HorizontalDistance(Player.Position, broker.Position) > PassiveApproachMaxDistance)
+        {
+            // 不是你按導航叫它去的：不追著發放員走。
+            Stop(s, "no longer within talking range of the broker".Loc());
+            return;
+        }
+
         if (!inRange)
         {
             TickApproach(s, broker.Position);
@@ -374,6 +555,8 @@ internal static unsafe class JumboCactpotAutoTalk
             {
                 s.MenuYieldLogged = true;
                 Log("這扇選單不是在 YesAlready 讓開之後才出現的，不能確定只有 Saucy 會選，交給你自己選");
+                Svc.Chat.Print("[Saucy] " + "Jumbo Cactpot: the automatic menu pick did not start (reason: ??). Please pick \"join\" yourself.".Loc(
+                    "Saucy could not make sure YesAlready would not pick it at the same time".Loc()));
             }
 
             return true;
@@ -483,6 +666,11 @@ internal static unsafe class JumboCactpotAutoTalk
     {
         /// <summary>這一趟已經靠近過一次（只靠近一次的閘門）；路徑是不是自己的看 <see cref="NavOwned"/>。</summary>
         public bool Approaching;
+
+        public StartKind Kind;
+
+        /// <summary>不是從導航開始的：一移動就停、不追著發放員走。</summary>
+        public bool Passive => Kind != StartKind.Navigation;
 
         /// <summary>vnavmesh 現在走的是這一趟自己送的靠近路徑：送路徑成功才設，vnavmesh 停了就清。</summary>
         public bool NavOwned;

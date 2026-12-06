@@ -1,8 +1,12 @@
 using Lumina.Excel;
+using Lumina.Text.Payloads;
+using Lumina.Text.ReadOnly;
 using Saucy.Framework;
 using System.Collections.Generic;
+using System.Text;
 using System.Text.RegularExpressions;
 using GoldSaucerTalk = Lumina.Excel.Sheets.GoldSaucerTalk;
+using LuminaAddon = Lumina.Excel.Sheets.Addon;
 
 namespace Saucy.JumboCactpot;
 
@@ -15,6 +19,12 @@ internal sealed class JumboCactpotTexts
 
     /// <summary>領獎時每張之間的確認框「要繼續進行交換嗎？」。</summary>
     public const uint ClaimContinueRow = 491;
+
+    /// <summary>上一張買成之後的「要不要再買一次？／價格是 N 金碟幣。」。</summary>
+    public const uint BuyAgainRow = 490;
+
+    /// <summary>Addon：購買確認框「確定要以 N 金碟幣的價格購買 NNNN 號仙人仙彩嗎？［所持金碟幣：N］」。</summary>
+    public const uint PurchaseConfirmAddonRow = 9276;
 
     public static readonly (uint Row, string Label)[] KnownTalkRows =
     [
@@ -34,8 +44,10 @@ internal sealed class JumboCactpotTexts
 
     private readonly Regex?[] talkTemplates;
     private readonly Regex? claimContinue;
+    private readonly Regex? purchaseConfirm;
+    private readonly Regex? buyAgain;
 
-    public JumboCactpotTexts(ExcelSheet<GoldSaucerTalk>? sheet)
+    public JumboCactpotTexts(ExcelSheet<GoldSaucerTalk>? sheet, ExcelSheet<LuminaAddon>? addon)
     {
         talkTemplates = new Regex?[KnownTalkRows.Length];
         for (var i = 0; i < KnownTalkRows.Length; i++)
@@ -44,7 +56,12 @@ internal sealed class JumboCactpotTexts
         }
 
         claimContinue = sheet?.GetRowOrDefault(ClaimContinueRow) is { } yesno ? GameTextTemplate.Build(yesno.Unknown0) : null;
+        buyAgain = sheet?.GetRowOrDefault(BuyAgainRow) is { } again ? GameTextTemplate.Build(again.Unknown0) : null;
+        purchaseConfirm = addon?.GetRowOrDefault(PurchaseConfirmAddonRow) is { } confirm ? BuildPurchaseTemplate(confirm.Text) : null;
     }
+
+    /// <summary>購買確認框的樣板建不出來（表上有其他巨集）時是 false，自動確認購買就永遠不按。</summary>
+    public bool HasPurchaseConfirmTemplate => purchaseConfirm != null && buyAgain != null;
 
     /// <summary>建得出樣板的列數（含名字或條件式巨集的列建不出來，那幾列永遠比不中）。</summary>
     public int TemplateCount
@@ -85,6 +102,58 @@ internal sealed class JumboCactpotTexts
     }
 
     public bool IsClaimContinue(string prompt) => claimContinue?.IsMatch(GameTextTemplate.Normalize(prompt)) == true;
+
+    public bool IsBuyAgain(string prompt) => buyAgain?.IsMatch(GameTextTemplate.Normalize(prompt)) == true;
+
+    /// <summary>是購買確認框，而且買的正是 <paramref name="number"/> 號（四位數、前補零）。</summary>
+    public bool IsPurchaseConfirmFor(string prompt, int number)
+    {
+        var normalized = GameTextTemplate.Normalize(prompt);
+        return purchaseConfirm?.IsMatch(normalized) == true && normalized.Contains(number.ToString("D4"), System.StringComparison.Ordinal);
+    }
+
+    /// <summary>同 <see cref="GameTextTemplate.Build"/>，另外接受補零的號碼巨集（Digit，購買確認框的 NNNN 號）；其他巨集照樣不建。</summary>
+    private static Regex? BuildPurchaseTemplate(ReadOnlySeString row)
+    {
+        var pattern = new StringBuilder(@"\A");
+        var hasFixedText = false;
+        foreach (var payload in row)
+        {
+            if (payload.Type == ReadOnlySePayloadType.Text)
+            {
+                var literal = GameTextTemplate.Normalize(Encoding.UTF8.GetString(payload.Body.Span));
+                if (literal.Length > 0)
+                {
+                    pattern.Append(Regex.Escape(literal));
+                    hasFixedText = true;
+                }
+
+                continue;
+            }
+
+            if (payload.Type != ReadOnlySePayloadType.Macro)
+            {
+                return null;
+            }
+
+            switch (payload.MacroCode)
+            {
+                case MacroCode.NewLine:
+                    break;
+                case MacroCode.Num:
+                case MacroCode.Kilo:
+                    pattern.Append("[0-9,]+");
+                    break;
+                case MacroCode.Digit:
+                    pattern.Append("[0-9]+");
+                    break;
+                default:
+                    return null;
+            }
+        }
+
+        return hasFixedText ? new Regex(pattern.Append(@"\z").ToString(), RegexOptions.CultureInvariant) : null;
+    }
 
     public static string LabelOf(uint row)
     {

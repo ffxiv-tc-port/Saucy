@@ -4,9 +4,11 @@ using FFXIVClientStructs.FFXIV.Component.GUI;
 using Saucy.Framework;
 using Saucy.Framework.GoldSaucer;
 using System;
+using ECommons.LanguageHelpers;
 using System.Collections.Generic;
 using static ECommons.GenericHelpers;
 using GoldSaucerTalk = Lumina.Excel.Sheets.GoldSaucerTalk;
+using LuminaAddon = Lumina.Excel.Sheets.Addon;
 
 namespace Saucy.JumboCactpot;
 
@@ -44,6 +46,8 @@ internal static unsafe class JumboCactpotTrail
     private static int confirms;
     private static int buyAgains;
     private static int claimContinues;
+    private static bool autoTalkSeen;
+    private static bool menuHintShown;
 
     /// <summary>最後一次看到發放員說 <see cref="JumboCactpotTexts.ClaimFirstRow"/> 的時刻（<see cref="DateTime.UtcNow"/>）。</summary>
     public static DateTime? ClaimFirstSeenUtc { get; private set; }
@@ -101,6 +105,7 @@ internal static unsafe class JumboCactpotTrail
             Begin(target, now);
         }
 
+        autoTalkSeen |= JumboCactpotAutoTalk.IsActive;
         TickTalk();
         TickMenu(now);
         TickYesno(module, now);
@@ -127,7 +132,9 @@ internal static unsafe class JumboCactpotTrail
         rewardAddress = 0;
         panelVisible = false;
         menus = panels = confirms = buyAgains = claimContinues = 0;
-        Log($"開始跟{NpcLabel}對話；自動對話：{AutoTalkState()}；{GoldSaucerEventTracker.DescribeWeeklyTickets()}");
+        autoTalkSeen = false;
+        menuHintShown = false;
+        Log($"開始跟{NpcLabel}對話；{GoldSaucerEventTracker.DescribeWeeklyTickets()}");
     }
 
     private static void End(long now, string why)
@@ -188,9 +195,22 @@ internal static unsafe class JumboCactpotTrail
         }
 
         menus++;
-        Log(npc == GoldSaucerVenue.JumboCactpotBrokerId
-            ? $"發放員選單出現：{MenuOwner()}"
-            : "選單出現（不是發放員的選單，Saucy 不選）");
+        if (npc != GoldSaucerVenue.JumboCactpotBrokerId)
+        {
+            Log("選單出現（不是發放員的選單，Saucy 不選）");
+            return;
+        }
+
+        Log($"發放員選單出現：{MenuOwner()}");
+        if (!autoTalkSeen && !menuHintShown)
+        {
+            // 自動對話接手過的對話由它自己提示；這裡只管「整段對話都沒有自動對話」。
+            menuHintShown = true;
+            var reason = C.JumboCactpotAutoTalkOnArrival
+                ? "no automatic talk took over this conversation (this week's three are known to be bought, or it was just cancelled)".Loc()
+                : "\"Talk to the broker and pick join for you\" is off".Loc();
+            Svc.Chat.Print("[Saucy] " + "Jumbo Cactpot: the automatic menu pick did not start (reason: ??). Please pick \"join\" yourself.".Loc(reason));
+        }
     }
 
     private static void TickYesno(JumboCactpotModule module, long now)
@@ -218,12 +238,16 @@ internal static unsafe class JumboCactpotTrail
             case JumboPanelFlow.YesnoKind.PurchaseConfirm:
                 confirms++;
                 yesnoLabel = "購買確認框";
-                Log("購買確認框出現（扣金碟幣）：Saucy 刻意不按，等你按「是」或「否」");
+                Log(C.JumboCactpotAutoConfirmPurchase
+                    ? "購買確認框出現（扣金碟幣）：「自動確認購買」開著，只有 Saucy 剛填號碼、而且確定 YesAlready 讓開時才由 Saucy 按「是」"
+                    : "購買確認框出現（扣金碟幣）：「自動確認購買」沒開，等你按「是」或「否」");
                 break;
             case JumboPanelFlow.YesnoKind.BuyAgain:
                 buyAgains++;
                 yesnoLabel = "「要不要再買一次？」";
-                Log("「要不要再買一次？」出現（上一張已買成）：Saucy 不按，等你或 YesAlready 回答");
+                Log(C.JumboCactpotAutoConfirmPurchase
+                    ? "「要不要再買一次？」出現（上一張已買成）：上一張是 Saucy 自動確認的才由 Saucy 按「是」，否則等你或 YesAlready 回答"
+                    : "「要不要再買一次？」出現（上一張已買成）：Saucy 不按，等你或 YesAlready 回答");
                 break;
             default:
                 if (Texts.IsClaimContinue(SelectYesnoHelper.GetPrompt(yesno)))
@@ -276,8 +300,8 @@ internal static unsafe class JumboCactpotTrail
         }
 
         return C.JumboCactpotAutoTalkOnArrival
-            ? "沒在跑——它只在從 Saucy 導航頁按「前往」走到發放員時開始，這次不是（例如用別的插件帶路或自己走來）"
-            : "沒在跑——「從導航抵達後自動對話」沒勾，而且它只在從 Saucy 導航頁按「前往」走到發放員時開始";
+            ? "沒在跑——這段對話沒有被接手（本週三張已知買完，或剛被取消）"
+            : "沒在跑——「替你跟發放員對話並選『參加』」沒勾";
     }
 
     private static string NpcLabel => npc == PrizeExchangeId ? "獎品兌換員" : "仙人仙彩發放員";
@@ -354,7 +378,7 @@ internal static unsafe class JumboCactpotTrail
         return true;
     }
 
-    private static JumboCactpotTexts Texts => texts ??= new JumboCactpotTexts(Svc.Data.GetExcelSheet<GoldSaucerTalk>());
+    internal static JumboCactpotTexts Texts => texts ??= new JumboCactpotTexts(Svc.Data.GetExcelSheet<GoldSaucerTalk>(), Svc.Data.GetExcelSheet<LuminaAddon>());
 
     private static readonly List<string> NoTexts = [];
 

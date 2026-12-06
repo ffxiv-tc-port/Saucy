@@ -233,27 +233,49 @@ public unsafe partial class PluginUI
 
             ImGui.Dummy(new(0, 4));
             var autoTalk = C.JumboCactpotAutoTalkOnArrival;
-            if (ImGui.Checkbox("After arriving from Navigation, talk to the broker and open the ticket panel".Loc() +
-                               "##JumboCactpotAutoTalk", ref autoTalk))
+            if (ImGui.Checkbox("Talk to the broker and pick join for you".Loc() + "##JumboCactpotAutoTalk", ref autoTalk))
             {
                 C.JumboCactpotAutoTalkOnArrival = autoTalk;
                 C.Save();
             }
             if (ImGui.IsItemHovered())
             {
-                ImGui.SetTooltip(("Only runs when you press Go on the Jumbo Cactpot row of the Navigation panel and the walk reaches the broker; logging in, zoning or loading never starts it.\n" +
-                                  "It talks to the broker and picks \"join\" in the broker's menu, once per trip, and stops as soon as the ticket panel opens. This module then fills in the number.\n" +
-                                  "The broker's dialog, every purchase confirmation and \"buy another?\" are handled by YesAlready or by you; Saucy never presses them.\n" +
-                                  "While waiting for the menu it asks YesAlready to pause its SelectString option picking for a few seconds at a time, so the two never pick at the same time; if YesAlready cannot be asked, it leaves the menu to you.\n" +
-                                  "If you move on your own while it is still walking up to the broker, it pauses and walks on once you stop for 2 seconds. Stop it any time with Stop on the Navigation panel.").Loc());
+                ImGui.SetTooltip(("Starts in three cases: you press Go on the Jumbo Cactpot row of the Navigation panel and the walk reaches the broker; you stop next to the broker for a second however you got there (for example another plugin's \"take me there\"); or you start talking to the broker yourself. Logging in, zoning or loading never starts it, and standing next to the broker starts it only once per approach.\n" +
+                                  "It picks \"join\" in the broker's menu once per trip and stops as soon as the ticket panel opens. This module then fills in the number.\n" +
+                                  "The broker's dialog is handled by YesAlready or by you. Purchase confirmations are pressed by Saucy only if \"Auto-confirm purchase\" below is on.\n" +
+                                  "While waiting for the menu it asks YesAlready to pause its SelectString option picking for a few seconds at a time, so the two never pick at the same time; if YesAlready cannot be asked, it leaves the menu to you and says so in chat.\n" +
+                                  "If you move on your own while it is walking up to the broker, it stops (when it started from standing next to the broker or from your own talk) or pauses until you stop for 2 seconds (Navigation trips). Stop it any time with Stop on the Navigation panel.").Loc());
+            }
+
+            ImGui.Dummy(new(0, 4));
+            var autoConfirm = C.JumboCactpotAutoConfirmPurchase;
+            if (ImGui.Checkbox("Auto-confirm purchase (spends MGP)".Loc() + "##JumboCactpotAutoConfirm", ref autoConfirm))
+            {
+                C.JumboCactpotAutoConfirmPurchase = autoConfirm;
+                C.Save();
+            }
+            if (ImGui.IsItemHovered())
+            {
+                ImGui.SetTooltip(("Off (default) = you press every purchase confirmation yourself.\n" +
+                                  "On = after Saucy fills in a number, it also presses \"Yes\" on that ticket's purchase confirmation, which spends MGP (the week's three tickets cost 100, 150 and 200 MGP), and then \"Yes\" on \"buy another?\", until the week's three are bought.\n" +
+                                  "Only the confirmation for the number Saucy just filled in is pressed; tickets you fill in yourself are left to you.\n" +
+                                  "Before the confirmation appears Saucy asks YesAlready to pause its Yes/No button pressing; if YesAlready cannot be asked, Saucy does not press and tells you once in chat.").Loc());
             }
         }
 
         ImGui.Dummy(new(0, 4));
-        SaucyTheme.TextMuted("Every ticket's purchase confirmation (which spends MGP) is always confirmed by you — the module only fills in the number and brings up the confirmation. For the week's three tickets, keep choosing \"Buy Ticket\" from the NPC menu as usual; the module fills in a number each time you open the panel. It never looks for the NPC itself, never clicks the dialogue menu itself, and never opens the next one after you buy one.".Loc());
+        if (enabled && C.JumboCactpotAutoConfirmPurchase)
+        {
+            SaucyTheme.TextMuted("Auto-confirm purchase is on: after Saucy fills in a number it also confirms that ticket's purchase (spends MGP) and answers \"buy another?\" with Yes, up to the week's three.".Loc());
+        }
+        else
+        {
+            SaucyTheme.TextMuted("Every ticket's purchase confirmation (which spends MGP) is always confirmed by you — the module only fills in the number and brings up the confirmation. For the week's three tickets, keep choosing \"Buy Ticket\" from the NPC menu as usual; the module fills in a number each time you open the panel. It never looks for the NPC itself, never clicks the dialogue menu itself, and never opens the next one after you buy one.".Loc());
+        }
+
         if (enabled && C.JumboCactpotAutoTalkOnArrival)
         {
-            SaucyTheme.TextMuted("Exception you turned on: a Navigation trip to the broker talks to them and picks \"join\" once.".Loc());
+            SaucyTheme.TextMuted("Exception you turned on: arriving at the broker (by Navigation or by standing next to them) or talking to them yourself makes Saucy pick \"join\" once.".Loc());
         }
 
         var module = global::Saucy.Saucy.ModuleManager.GetModule<global::Saucy.JumboCactpot.JumboCactpotModule>();

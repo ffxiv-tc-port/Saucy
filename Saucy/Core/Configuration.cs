@@ -136,10 +136,14 @@ public class Configuration : IPluginConfiguration
     public JumboCactpotTicketNumber[] JumboCactpotTicketNumbers { get; set; } =
         [new(), new(), new()];
 
-    /// <summary>仙人仙彩：從「導航」抵達仙人仙彩發放員後，自動對話並在選單選「參加仙人仙彩有獎競猜」；號碼由本模組填，
-    /// 對話、購票確認與「要不要再買一次」交給 YesAlready 或使用者，Saucy 不按。
-    /// 只在使用者按下導航、且 JumboCactpot 模組啟用時生效。false（預設）＝維持只移動、選中 NPC。</summary>
+    /// <summary>仙人仙彩：在發放員選單替使用者選「參加仙人仙彩有獎競猜」。三種情況開始：導航抵達發放員、
+    /// 不論怎麼走來而在發放員旁站定、或使用者自己開始跟發放員對話；號碼由本模組填，發放員的對話交給 YesAlready 或使用者。
+    /// 只在 JumboCactpot 模組啟用時生效。false（預設）＝維持只移動、選中 NPC。成員名不改：改了既有設定會重置。</summary>
     public bool JumboCactpotAutoTalkOnArrival { get; set; } = false;
+
+    /// <summary>仙人仙彩：Saucy 填好號碼後，也替使用者按該張的購買確認（扣金碟幣）與接著的「要不要再買一次？」。
+    /// 只按 Saucy 剛填的那個號碼的確認框，按前在確認框 PreSetup 請 YesAlready 暫停是／否確認框，問不到就不按。false（預設）＝使用者自己按。</summary>
+    public bool JumboCactpotAutoConfirmPurchase { get; set; } = false;
 
     /// <summary>重複幻卡交換：安全線。只有持有數超過這個值的卡才會被列為「可賣」，
     /// 確保每種卡（含牌組用的那張）至少留這麼多張。預設 1。只在 SellDuplicateCards 模組啟用時生效。</summary>
