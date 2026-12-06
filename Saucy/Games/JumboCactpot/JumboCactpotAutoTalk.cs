@@ -412,6 +412,12 @@ internal static unsafe class JumboCactpotAutoTalk
 
     private static void StopUnanswered(Session s, bool menuVisible, bool talkVisible, bool yesnoVisible)
     {
+        if (ClaimFirst(s))
+        {
+            StopClaimFirst(s);
+            return;
+        }
+
         Log($"{NoPanelTimeout.TotalSeconds:0} 秒內沒有開出購票面板：選單={menuVisible}、對話={talkVisible}、確認框={yesnoVisible}、已選參加={s.JoinPicked}");
         Stop(s, menuVisible && !s.JoinPicked
             ? "the broker's menu was not answered, please pick the join option yourself".Loc()
@@ -427,11 +433,27 @@ internal static unsafe class JumboCactpotAutoTalk
 
     private static void EndWithoutPanel(Session s)
     {
+        if (ClaimFirst(s))
+        {
+            StopClaimFirst(s);
+            return;
+        }
+
         Release(s);
         Log($"對話結束但沒有開出購票面板（已選參加={s.JoinPicked}；{GoldSaucerEventTracker.DescribeWeeklyTickets()}）");
         Svc.Chat.Print("[Saucy] " + (s.JoinPicked
             ? "Jumbo Cactpot: the dialog ended without a ticket panel (this week's three may already be bought, or not enough MGP).".Loc()
             : "Jumbo Cactpot: the dialog ended before the join option was picked.".Loc()));
+    }
+
+    /// <summary>這一趟發放員說過「請先去獎品兌換員兌換」（由 <see cref="JumboCactpotTrail"/> 認出）：上一期還沒領獎時發放員不開選單。</summary>
+    private static bool ClaimFirst(Session s) => JumboCactpotTrail.ClaimFirstSeenUtc is { } seen && seen >= s.StartedUtc;
+
+    private static void StopClaimFirst(Session s)
+    {
+        Release(s);
+        Log("發放員說上一期還沒兌換，這次不能買：請先到獎品兌換員領獎，再回來找發放員");
+        Svc.Chat.Print("[Saucy] " + "Jumbo Cactpot: the broker says last drawing's tickets have not been claimed yet. Claim them at the prize exchange first, then come back to buy.".Loc());
     }
 
     private static void Stop(Session s, string reason)

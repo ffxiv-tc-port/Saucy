@@ -70,6 +70,7 @@ public unsafe class JumboCactpotModule : Module
     {
         GoldSaucerEventTracker.Release(InternalName);
         UnsubscribeUpdate();
+        JumboCactpotTrail.Reset();
         Svc.AddonLifecycle.UnregisterListener(OnAddonEvent);
         TaskManager.Abort();
         flow = new();
@@ -113,6 +114,7 @@ public unsafe class JumboCactpotModule : Module
             }
         }
 
+        JumboCactpotTrail.Tick(this, now, inSaucer, panel != null);
         var frame = new JumboPanelFlow.Frame(
             now, inSaucer, (nint)panel, panelIndex, visibleNotReady, yesno,
             panel != null ? ReadWeekly() : default,
@@ -221,7 +223,7 @@ public unsafe class JumboCactpotModule : Module
     }
 
     /// <summary>確認框是哪一種：比對的是表上的文字（數字與換行先拿掉），讀不到表就一律當成「其他」。</summary>
-    private JumboPanelFlow.YesnoKind ClassifyYesno()
+    internal JumboPanelFlow.YesnoKind ClassifyYesno()
     {
         if (!SelectYesnoHelper.TryGetVisible(out var yesno))
         {
