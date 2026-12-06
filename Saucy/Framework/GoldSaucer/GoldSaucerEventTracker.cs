@@ -179,14 +179,13 @@ internal static unsafe class GoldSaucerEventTracker
         return now >= todayReset ? todayReset : todayReset.AddDays(-1);
     }
 
-    /// <summary>開獎後本週號碼歸零。台服的開獎時刻沒有可離線查證的來源，這裡取其他區服共通的
-    /// 「當地週六晚上」換算成台北時間，也就是週六 12:00 UTC 當界線。
-    /// 界線猜錯只影響「何時改顯示未知」，抄到的號碼本身不受影響。</summary>
+    /// <summary>開獎後本週號碼歸零。台服開獎是台北時間週六 21:00，也就是週六 13:00 UTC。
+    /// 遊戲內說明文字寫的「22點」與實際不符，不採用。</summary>
     private static DateTime LastWeeklyDrawingUtc()
     {
         var now = DateTime.UtcNow;
         var daysSinceSaturday = ((int)now.DayOfWeek - (int)DayOfWeek.Saturday + 7) % 7;
-        var thisWeek = now.Date.AddDays(-daysSinceSaturday).AddHours(12);
+        var thisWeek = now.Date.AddDays(-daysSinceSaturday).AddHours(13);
         return now >= thisWeek ? thisWeek : thisWeek.AddDays(-7);
     }
 
