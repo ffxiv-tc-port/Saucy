@@ -170,9 +170,12 @@ public unsafe partial class PluginUI
         }
         if (TcUi.Hovered())
         {
-            TcUi.Tooltip("一局結束後自動再跟機台開下一局，省掉中間的等待。\n" +
-                         "🔴 預設關閉，而且光是打開這個開關還不會動作——一定要按下面的「開始連續遊玩」。\n" +
-                         "這是設計成短時間、有人在旁邊看著的用法，不是掛機：跑滿設定的局數就會自己停。");
+            using var tip = TcUi.BeginTooltip();
+            ImGui.TextUnformatted("一局結束後自動再跟機台開下一局，省掉中間的等待。");
+            ImGui.TextColored(SaucyTheme.TextErrorColor, "●");
+            ImGui.SameLine();
+            ImGui.TextUnformatted("預設關閉，而且光是打開這個開關還不會動作——一定要按下面的「開始連續遊玩」。");
+            ImGui.TextUnformatted("這是設計成短時間、有人在旁邊看著的用法，不是掛機：跑滿設定的局數就會自己停。");
         }
 
         if (!autoReplay)
@@ -280,7 +283,9 @@ public unsafe partial class PluginUI
         }
 
         ImGui.Dummy(new(0, 4));
-        SaucyTheme.TextMuted("🔴 這個模組只顯示，不會替你賣卡：選取、交換、確認三步全部由你在遊戲原生視窗自己按下。" +
+        SaucyTheme.TextError("●");
+        ImGui.SameLine();
+        SaucyTheme.TextMuted("這個模組只顯示，不會替你賣卡：選取、交換、確認三步全部由你在遊戲原生視窗自己按下。" +
                              "不注入按鈕、不送 callback、不發封包——只讀取交換視窗上本來就顯示給你看的卡片清單。");
 
         var module = global::Saucy.Saucy.ModuleManager.GetModule<global::Saucy.SellCards.SellDuplicateCardsModule>();
