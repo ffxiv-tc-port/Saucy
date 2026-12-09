@@ -3,6 +3,7 @@ using Dalamud.Interface.Utility.Raii;
 using ECommons.LanguageHelpers;
 using System;
 using JumboNumberPlan = Saucy.JumboCactpot.JumboCactpotNumberPlan;
+using TcUiKit;
 namespace Saucy;
 
 public unsafe partial class PluginUI
@@ -17,55 +18,58 @@ public unsafe partial class PluginUI
             C.Save();
         }
 
-        ImGui.TextWrapped("啟用後，開啟仙人微彩（每日刮刮樂）面板時會自動依期望值翻格、選線並領獎。" +
-                          "未啟用時不註冊任何監聽，手動遊玩不會被搶操作。");
+        SaucyTheme.HelpFold("啟用後，開啟仙人微彩（每日刮刮樂）面板時會自動依期望值翻格、選線並領獎。" +
+                            "未啟用時不註冊任何監聽，手動遊玩不會被搶操作。");
 
         if (enabled)
         {
             using var indent = ImRaii.PushIndent();
             var playAgain = C.MiniCactpotAutoPlayAgain;
-            if (ImGui.Checkbox("自動購買下一張（一次完成當日全部彩券）##MiniCactpotPlayAgain", ref playAgain))
+            if (ImGui.Checkbox("自動購買下一張###MiniCactpotPlayAgain", ref playAgain))
             {
                 C.MiniCactpotAutoPlayAgain = playAgain;
                 C.Save();
             }
-            if (ImGui.IsItemHovered())
+            if (TcUi.Hovered())
             {
-                ImGui.SetTooltip("一張完成關窗後，自動在「要購買下一張彩票嗎」按確認。" +
-                                 "只會按仙人微彩自己的購票確認框（長按式按鈕版面），其他對話框一律不碰。");
+                TcUi.Tooltip("自動購買下一張（一次完成當日全部彩券）\n" +
+                             "一張完成關窗後，自動在「要購買下一張彩票嗎」按確認。" +
+                             "只會按仙人微彩自己的購票確認框（長按式按鈕版面），其他對話框一律不碰。");
             }
 
             var autoTalk = C.MiniCactpotAutoTalkOnArrival;
-            if (ImGui.Checkbox("When you stand next to the broker (however you got there), talk to them and play today's tickets".Loc() +
-                               "##MiniCactpotAutoTalk", ref autoTalk))
+            if (ImGui.Checkbox("Auto-talk at the broker".Loc() + "###MiniCactpotAutoTalk", ref autoTalk))
             {
                 C.MiniCactpotAutoTalkOnArrival = autoTalk;
                 C.Save();
             }
-            if (ImGui.IsItemHovered())
+            if (TcUi.Hovered())
             {
-                ImGui.SetTooltip(("Talks to the broker once you are standing still next to them in the Gold Saucer, however you got there: the Navigation panel, DailyDuty, Lifestream, or on foot.\n" +
-                                  "It starts after you have stood still within talking range for about 1 second, once per approach: you must have been more than 10 yalms away (or teleported in) first. Logging in, or turning this on while already standing there, does not start it.\n" +
-                                  "It does not start while you are talking, in an event, a menu or combat, or if today's tickets are already known to be used up. If you started talking yourself, it leaves that visit alone.\n" +
-                                  "It talks to the broker and picks the join option, nothing more. The broker's dialog and the purchase confirmation (10 MGP a ticket) must be handled by YesAlready or by you; Saucy never presses them.\n" +
-                                  "While picking the join option it asks YesAlready to pause its list selection for a few seconds, so the two never pick at the same time.\n" +
-                                  "If you move before the broker answers, it stops; only a Navigation trip walks closer on its own. If no ticket opens within 30 seconds, it stops and says why. Stop it any time with Stop on the Navigation panel.").Loc());
+                using var tip = TcUi.BeginTooltip();
+                ImGui.TextUnformatted("When you stand next to the broker (however you got there), talk to them and play today's tickets".Loc());
+                ImGui.TextUnformatted(("Talks to the broker once you are standing still next to them in the Gold Saucer, however you got there: the Navigation panel, DailyDuty, Lifestream, or on foot.\n" +
+                                       "It starts after you have stood still within talking range for about 1 second, once per approach: you must have been more than 10 yalms away (or teleported in) first. Logging in, or turning this on while already standing there, does not start it.\n" +
+                                       "It does not start while you are talking, in an event, a menu or combat, or if today's tickets are already known to be used up. If you started talking yourself, it leaves that visit alone.\n" +
+                                       "It talks to the broker and picks the join option, nothing more. The broker's dialog and the purchase confirmation (10 MGP a ticket) must be handled by YesAlready or by you; Saucy never presses them.\n" +
+                                       "While picking the join option it asks YesAlready to pause its list selection for a few seconds, so the two never pick at the same time.\n" +
+                                       "If you move before the broker answers, it stops; only a Navigation trip walks closer on its own. If no ticket opens within 30 seconds, it stops and says why. Stop it any time with Stop on the Navigation panel.").Loc());
             }
 
             var alliedDailies = C.MiniCactpotStartQuestionableAlliedDailies;
-            if (ImGui.Checkbox("When today's tickets are done, start Questionable's allied society dailies".Loc() +
-                               "##MiniCactpotQuestionableAlliedDailies", ref alliedDailies))
+            if (ImGui.Checkbox("Start allied society dailies afterwards".Loc() + "###MiniCactpotQuestionableAlliedDailies", ref alliedDailies))
             {
                 C.MiniCactpotStartQuestionableAlliedDailies = alliedDailies;
                 C.Save();
             }
-            if (ImGui.IsItemHovered())
+            if (TcUi.Hovered())
             {
-                ImGui.SetTooltip(("Requires Questionable, with the allied societies you want ticked in Questionable's own settings first; Saucy only asks it to start.\n" +
-                                  "Only after a finished ticket's panel closes and today's remaining count is known to be 0 (from the broker's event). If the count is unknown it does not ask.\n" +
-                                  "At most once per character per game day (resets at the daily reset). It waits for the broker's closing dialog to end, up to 10 seconds.\n" +
-                                  "Questionable decides the rest: if it is already running, or there is nothing to do today, it does not start and says why in its own log.\n" +
-                                  "One line in chat either way. Logging in, zoning or loading never starts it.").Loc());
+                using var tip = TcUi.BeginTooltip();
+                ImGui.TextUnformatted("When today's tickets are done, start Questionable's allied society dailies".Loc());
+                ImGui.TextUnformatted(("Requires Questionable, with the allied societies you want ticked in Questionable's own settings first; Saucy only asks it to start.\n" +
+                                       "Only after a finished ticket's panel closes and today's remaining count is known to be 0 (from the broker's event). If the count is unknown it does not ask.\n" +
+                                       "At most once per character per game day (resets at the daily reset). It waits for the broker's closing dialog to end, up to 10 seconds.\n" +
+                                       "Questionable decides the rest: if it is already running, or there is nothing to do today, it does not start and says why in its own log.\n" +
+                                       "One line in chat either way. Logging in, zoning or loading never starts it.").Loc());
             }
 
             ImGui.Dummy(new(0, 4));
@@ -81,11 +85,11 @@ public unsafe partial class PluginUI
             {
                 C.Save();
             }
-            if (ImGui.IsItemHovered())
+            if (TcUi.Hovered())
             {
-                ImGui.SetTooltip("每次翻格／選線之間至少間隔這麼久。\n" +
-                                 "下限刻意設在 400 毫秒：金碟遊樂園的自動操作是伺服器看得見的行為，" +
-                                 "「看起來像人在操作」本身就有價值，不建議為了快而壓到極限。");
+                TcUi.Tooltip("每次翻格／選線之間至少間隔這麼久。\n" +
+                             "下限刻意設在 400 毫秒：金碟遊樂園的自動操作是伺服器看得見的行為，" +
+                             "「看起來像人在操作」本身就有價值，不建議為了快而壓到極限。");
             }
 
             var closeDelay = C.MiniCactpotCloseDelayMs;
@@ -99,25 +103,26 @@ public unsafe partial class PluginUI
             {
                 C.Save();
             }
-            if (ImGui.IsItemHovered())
+            if (TcUi.Hovered())
             {
-                ImGui.SetTooltip("全部翻開後等這麼久再領獎關窗，讓開獎動畫與派彩數字跑完——" +
-                                 "設成 0 就會立刻關掉，你會看不到中了多少。");
+                TcUi.Tooltip("全部翻開後等這麼久再領獎關窗，讓開獎動畫與派彩數字跑完——" +
+                             "設成 0 就會立刻關掉，你會看不到中了多少。");
             }
 
             ImGui.Dummy(new(0, 4));
 
             var praise = C.MiniCactpotJackpotTataruPraise;
-            if (ImGui.Checkbox("中獎時請塔塔露提醒（需安裝 TataruPraise）##MiniCactpotTataruPraise", ref praise))
+            if (ImGui.Checkbox("中獎時請塔塔露提醒###MiniCactpotTataruPraise", ref praise))
             {
                 C.MiniCactpotJackpotTataruPraise = praise;
                 C.Save();
             }
-            if (ImGui.IsItemHovered())
+            if (TcUi.Hovered())
             {
-                ImGui.SetTooltip("開獎後派彩達到門檻時，請「塔塔露誇獎」念一句。\n" +
-                                 "沒安裝那個插件就什麼都不會發生；不論有沒有念，都不影響本模組的自動流程。\n" +
-                                 "派彩是照選中那條線的線和查派彩表算出來的，不讀面板文字。");
+                TcUi.Tooltip("中獎時請塔塔露提醒（需安裝 TataruPraise）\n" +
+                             "開獎後派彩達到門檻時，請「塔塔露誇獎」念一句。\n" +
+                             "沒安裝那個插件就什麼都不會發生；不論有沒有念，都不影響本模組的自動流程。\n" +
+                             "派彩是照選中那條線的線和查派彩表算出來的，不讀面板文字。");
             }
 
             if (praise)
@@ -135,11 +140,11 @@ public unsafe partial class PluginUI
                 {
                     C.Save();
                 }
-                if (ImGui.IsItemHovered())
+                if (TcUi.Hovered())
                 {
-                    ImGui.SetTooltip("派彩達到這個數字才提醒。\n" +
-                                     "仙人微彩的派彩表最低 36、最高 10000 金碟幣，" +
-                                     "所以拉到最左邊等於「中任何獎都提醒」。");
+                    TcUi.Tooltip("派彩達到這個數字才提醒。\n" +
+                                 "仙人微彩的派彩表最低 36、最高 10000 金碟幣，" +
+                                 "所以拉到最左邊等於「中任何獎都提醒」。");
                 }
             }
         }
@@ -157,11 +162,11 @@ public unsafe partial class PluginUI
         if (enabled)
         {
             SaucyTheme.TextMuted(global::Saucy.Framework.GoldSaucer.GoldSaucerEventTracker.DescribeRemaining());
-            if (ImGui.IsItemHovered())
+            if (TcUi.Hovered())
             {
-                ImGui.SetTooltip("這個數字來自跟仙人微彩發放員對話時伺服器送的那筆事件；之後每開一張彩券就從它扣一（一筆事件只扣一次）。\n" +
-                                 "還沒跟他說過話、換了角色、或已經跨過每日重置都會顯示「未知」。\n" +
-                                 "除了顯示，只有「從導航抵達後自動對話」會看它：確定今天剩 0 張就不對話，未知一律照常對話。");
+                TcUi.Tooltip("這個數字來自跟仙人微彩發放員對話時伺服器送的那筆事件；之後每開一張彩券就從它扣一（一筆事件只扣一次）。\n" +
+                             "還沒跟他說過話、換了角色、或已經跨過每日重置都會顯示「未知」。\n" +
+                             "除了顯示，只有「從導航抵達後自動對話」會看它：確定今天剩 0 張就不對話，未知一律照常對話。");
             }
         }
     }
@@ -192,7 +197,7 @@ public unsafe partial class PluginUI
             C.Save();
         }
 
-        ImGui.TextWrapped("When enabled, opening the Jumbo Cactpot ticket purchase panel automatically fills in the numbers and brings up the purchase confirmation. When disabled, no listener is registered and manual purchases are not intercepted.".Loc());
+        SaucyTheme.HelpFold("When enabled, opening the Jumbo Cactpot ticket purchase panel automatically fills in the numbers and brings up the purchase confirmation. When disabled, no listener is registered and manual purchases are not intercepted.".Loc());
         DrawJumboCactpotHaltRow("Tab");
 
         if (enabled)
@@ -204,9 +209,9 @@ public unsafe partial class PluginUI
                 C.JumboCactpotUseFixedNumber = useFixed;
                 C.Save();
             }
-            if (ImGui.IsItemHovered())
+            if (TcUi.Hovered())
             {
-                ImGui.SetTooltip(("Unchecked (default) = every ticket rerolls randomly (0000-9999, inclusive).\n" +
+                TcUi.Tooltip(("Unchecked (default) = every ticket rerolls randomly (0000-9999, inclusive).\n" +
                                  "Checked = use a number you pick; to use a different number for each of the three tickets, check this then see the option below.").Loc());
             }
 
@@ -219,9 +224,9 @@ public unsafe partial class PluginUI
                     C.JumboCactpotPerTicketNumbers = perTicket;
                     C.Save();
                 }
-                if (ImGui.IsItemHovered())
+                if (TcUi.Hovered())
                 {
-                    ImGui.SetTooltip(("Unchecked (default) = all three tickets use the number set below, same as before.\n" +
+                    TcUi.Tooltip(("Unchecked (default) = all three tickets use the number set below, same as before.\n" +
                                      "Checked = each of the week's three tickets uses its own number; a ticket without \"use a specific number\" checked rerolls randomly.\n" +
                                      "\"Which ticket\" is how many you have bought this week: the count the server reports when you talk to the broker, plus each purchase seen after that. If that count is unknown, it is the tickets bought since you entered the Gold Saucer this visit.").Loc());
                 }
@@ -239,9 +244,9 @@ public unsafe partial class PluginUI
                         C.JumboCactpotFixedNumber = Math.Clamp(fixedNumber, 0, Configuration.JumboCactpotMaxNumber);
                         C.Save();
                     }
-                    if (ImGui.IsItemHovered())
+                    if (TcUi.Hovered())
                     {
-                        ImGui.SetTooltip("0000 to 9999; out-of-range values are automatically clamped.".Loc());
+                        TcUi.Tooltip("0000 to 9999; out-of-range values are automatically clamped.".Loc());
                     }
 
                     SaucyTheme.TextMuted("Current number: ??".Loc(Math.Clamp(C.JumboCactpotFixedNumber, 0, Configuration.JumboCactpotMaxNumber).ToString("D4")));
@@ -255,13 +260,13 @@ public unsafe partial class PluginUI
                 C.JumboCactpotAutoTalkOnArrival = autoTalk;
                 C.Save();
             }
-            if (ImGui.IsItemHovered())
+            if (TcUi.Hovered())
             {
-                ImGui.SetTooltip(("Starts in two cases: you press Go on the Jumbo Cactpot row of the Navigation panel and the walk reaches the broker; or a navigation path (vnavmesh, for example another plugin's \"take me there\") has just ended within 8 yalms of the broker and you stop there for a second. Walking up on your own and standing there does not start it; talking to the broker yourself is the next option. Logging in, zoning or loading never starts it, and it starts only once per approach.\n" +
-                                  "It picks \"join\" in the broker's menu once per trip and stops as soon as the ticket panel opens. This module then fills in the number.\n" +
-                                  "The broker's dialog is handled by YesAlready or by you. Purchase confirmations are pressed by Saucy only if \"Auto-confirm purchase\" below is on.\n" +
-                                  "While waiting for the menu it asks YesAlready to pause its SelectString option picking for a few seconds at a time, so the two never pick at the same time; if YesAlready cannot be asked, it leaves the menu to you and says so in chat.\n" +
-                                  "If you move on your own while it is walking up to the broker, it stops (when it started after being guided next to the broker) or pauses until you stop for 2 seconds (Navigation trips). Stop on the Navigation panel stops it and puts Jumbo Cactpot automation on emergency stop until you press Resume.").Loc());
+                TcUi.Tooltip(("Starts in two cases: you press Go on the Jumbo Cactpot row of the Navigation panel and the walk reaches the broker; or a navigation path (vnavmesh, for example another plugin's \"take me there\") has just ended within 8 yalms of the broker and you stop there for a second. Walking up on your own and standing there does not start it; talking to the broker yourself is the next option. Logging in, zoning or loading never starts it, and it starts only once per approach.\n" +
+                              "It picks \"join\" in the broker's menu once per trip and stops as soon as the ticket panel opens. This module then fills in the number.\n" +
+                              "The broker's dialog is handled by YesAlready or by you. Purchase confirmations are pressed by Saucy only if \"Auto-confirm purchase\" below is on.\n" +
+                              "While waiting for the menu it asks YesAlready to pause its SelectString option picking for a few seconds at a time, so the two never pick at the same time; if YesAlready cannot be asked, it leaves the menu to you and says so in chat.\n" +
+                              "If you move on your own while it is walking up to the broker, it stops (when it started after being guided next to the broker) or pauses until you stop for 2 seconds (Navigation trips). Stop on the Navigation panel stops it and puts Jumbo Cactpot automation on emergency stop until you press Resume.").Loc());
             }
 
             ImGui.Dummy(new(0, 4));
@@ -271,12 +276,12 @@ public unsafe partial class PluginUI
                 C.JumboCactpotPickJoinWhenYouTalk = pickOwn;
                 C.Save();
             }
-            if (ImGui.IsItemHovered())
+            if (TcUi.Hovered())
             {
-                ImGui.SetTooltip(("When you start talking to the Jumbo Cactpot broker yourself, Saucy waits for the \"what would you like to do?\" menu, says in chat that it will pick \"join\" in 3 seconds, and then picks it. Once per conversation.\n" +
-                                  "To do something else (for example view the purchase rewards or past winners), just pick it yourself within those 3 seconds: if you pick another option, the menu closes or you move, Saucy steps back and picks nothing.\n" +
-                                  "Until you change this box it follows \"Talk to the broker and pick join for you\" above, so existing settings behave as before.\n" +
-                                  "It never starts if the menu was already open when Saucy noticed the conversation (for example right after the plugin reloaded), and the same YesAlready pause as above applies.").Loc());
+                TcUi.Tooltip(("When you start talking to the Jumbo Cactpot broker yourself, Saucy waits for the \"what would you like to do?\" menu, says in chat that it will pick \"join\" in 3 seconds, and then picks it. Once per conversation.\n" +
+                              "To do something else (for example view the purchase rewards or past winners), just pick it yourself within those 3 seconds: if you pick another option, the menu closes or you move, Saucy steps back and picks nothing.\n" +
+                              "Until you change this box it follows \"Talk to the broker and pick join for you\" above, so existing settings behave as before.\n" +
+                              "It never starts if the menu was already open when Saucy noticed the conversation (for example right after the plugin reloaded), and the same YesAlready pause as above applies.").Loc());
             }
 
             ImGui.Dummy(new(0, 4));
@@ -286,12 +291,12 @@ public unsafe partial class PluginUI
                 C.JumboCactpotAutoConfirmPurchase = autoConfirm;
                 C.Save();
             }
-            if (ImGui.IsItemHovered())
+            if (TcUi.Hovered())
             {
-                ImGui.SetTooltip(("Off (default) = you press every purchase confirmation yourself.\n" +
-                                  "On = after Saucy fills in a number, it also presses \"Yes\" on that ticket's purchase confirmation, which spends MGP (the week's three tickets cost 100, 150 and 200 MGP), and then \"Yes\" on \"buy another?\", until the week's three are bought.\n" +
-                                  "Only the confirmation for the number Saucy just filled in is pressed; tickets you fill in yourself are left to you.\n" +
-                                  "Before the confirmation appears Saucy asks YesAlready to pause its Yes/No button pressing; if YesAlready cannot be asked, Saucy does not press and tells you once in chat.").Loc());
+                TcUi.Tooltip(("Off (default) = you press every purchase confirmation yourself.\n" +
+                              "On = after Saucy fills in a number, it also presses \"Yes\" on that ticket's purchase confirmation, which spends MGP (the week's three tickets cost 100, 150 and 200 MGP), and then \"Yes\" on \"buy another?\", until the week's three are bought.\n" +
+                              "Only the confirmation for the number Saucy just filled in is pressed; tickets you fill in yourself are left to you.\n" +
+                              "Before the confirmation appears Saucy asks YesAlready to pause its Yes/No button pressing; if YesAlready cannot be asked, Saucy does not press and tells you once in chat.").Loc());
             }
         }
 
@@ -325,9 +330,9 @@ public unsafe partial class PluginUI
         if (enabled)
         {
             SaucyTheme.TextMuted(global::Saucy.Framework.GoldSaucer.GoldSaucerEventTracker.DescribeWeeklyTickets());
-            if (ImGui.IsItemHovered())
+            if (TcUi.Hovered())
             {
-                ImGui.SetTooltip(("These three numbers come from the event the server sends when talking to the Jumbo Cactpot broker — the module does not remember them on its own.\n" +
+                TcUi.Tooltip(("These three numbers come from the event the server sends when talking to the Jumbo Cactpot broker — the module does not remember them on its own.\n" +
                                  "If you have not talked to them yet, switched characters, or this week's drawing has already passed, it will show \"unknown\".\n" +
                                  "The module uses how many are already bought to decide which of your three numbers comes next.").Loc());
             }

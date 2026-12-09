@@ -4,6 +4,7 @@ using Dalamud.Interface.Utility.Raii;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using TcUiKit;
 namespace Saucy;
 
 public struct BannerInfo
@@ -180,13 +181,25 @@ internal static class SaucyTheme
         ImGui.TextWrapped(text);
     }
 
-    public static void DrawPanelHeader(string title, string? subtitle = null)
+    /// <summary>\u55ae\u9805\u5c55\u958b\u53ea\u5b58\u8a18\u61b6\u9ad4\uff1b\u300c\u986f\u793a\u5168\u90e8\u8aaa\u660e\u300d\u624d\u5b58\u8a2d\u5b9a\u3002</summary>
+    private static readonly HashSet<string> ExpandedHelp = new(StringComparer.Ordinal);
+
+    /// <summary>\u56fa\u5b9a\u8aaa\u660e\u6536\u6210\u540c\u4e00\u884c\u7684\u8aaa\u660e\u5716\u793a\uff1btext \u53ea\u80fd\u662f\u5e38\u6578\u6216\u4e0d\u5e36\u53c3\u6578\u7684 .Loc()\u3002</summary>
+    public static void HelpFold(string text, bool sameLine = true) =>
+        TcUi.FoldText(text, ExpandedHelp, C.ShowAllDescriptions, sameLine);
+
+    public static void DrawPanelHeader(string title, string? subtitle = null, string? help = null)
     {
         ImGui.TextColored(ColorOr(SectionTitle, ImGuiCol.Text), title);
         if (!string.IsNullOrEmpty(subtitle))
         {
             ImGui.SameLine();
             ImGui.TextDisabled(" \u2014 " + subtitle);
+        }
+
+        if (help != null)
+        {
+            HelpFold(help);
         }
 
         ImGui.Separator();

@@ -12,6 +12,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using static ECommons.GenericHelpers;
+using TcUiKit;
 namespace Saucy;
 
 public unsafe partial class PluginUI : Window
@@ -36,6 +37,7 @@ public unsafe partial class PluginUI : Window
         "About",
         "Debug",
         "Saucy theme",
+        "Show all descriptions",
         "GATES",
         "OTHER GAMES"
     ];
@@ -193,7 +195,7 @@ public unsafe partial class PluginUI : Window
         var style = ImGui.GetStyle();
         var checkboxH = ImGui.GetFrameHeight();
         var creditH = ImGui.GetTextLineHeight();
-        var bottomBlockH = style.ItemSpacing.Y + 1f + style.ItemSpacing.Y + checkboxH + style.ItemSpacing.Y + creditH;
+        var bottomBlockH = style.ItemSpacing.Y + 1f + style.ItemSpacing.Y + (checkboxH + style.ItemSpacing.Y) * 2f + creditH;
         var targetY = ImGui.GetWindowHeight() - style.WindowPadding.Y - bottomBlockH;
         if (targetY > ImGui.GetCursorPosY())
         {
@@ -201,6 +203,13 @@ public unsafe partial class PluginUI : Window
         }
 
         ImGui.Separator();
+        var showAll = C.ShowAllDescriptions;
+        if (ImGui.Checkbox("Show all descriptions".Loc(), ref showAll))
+        {
+            C.ShowAllDescriptions = showAll;
+            C.Save();
+        }
+
         var on = C.SaucyThemeEnabled;
         if (ImGui.Checkbox("Saucy theme".Loc(), ref on))
         {
@@ -253,26 +262,29 @@ public unsafe partial class PluginUI : Window
     private static void DrawPanelHeader(string title, string? subtitle = null) =>
         SaucyTheme.DrawPanelHeader(title, subtitle);
 
+    private static void DrawPanelHeader(string title, string? subtitle, string help) =>
+        SaucyTheme.DrawPanelHeader(title, subtitle, help);
+
     private void DrawDebugTab()
     {
         ImGuiLayout.DrawCollapsingSection("物件 Debug 標記", ImGuiTreeNodeFlags.DefaultOpen, () =>
         {
-            ImGui.TextWrapped("在附近每個物件的位置畫出 DataId、種類、座標與跟玩家的高度差/距離，" +
-                               "用來排查「這個預測圈/目標到底是抓到哪個物件」之類的問題。");
             var enabled = global::Saucy.Framework.ObjectDebugOverlay.Enabled;
             if (ImGui.Checkbox("啟用物件標記##ObjectDebugOverlayEnabled", ref enabled))
             {
                 global::Saucy.Framework.ObjectDebugOverlay.Enabled = enabled;
             }
+            SaucyTheme.HelpFold("在附近每個物件的位置畫出 DataId、種類、座標與跟玩家的高度差/距離，" +
+                                "用來排查「這個預測圈/目標到底是抓到哪個物件」之類的問題。");
 
             var eventObjOnly = global::Saucy.Framework.ObjectDebugOverlay.EventObjOnly;
             if (ImGui.Checkbox("僅顯示 EventObj##ObjectDebugOverlayEventObjOnly", ref eventObjOnly))
             {
                 global::Saucy.Framework.ObjectDebugOverlay.EventObjOnly = eventObjOnly;
             }
-            if (ImGui.IsItemHovered())
+            if (TcUi.Hovered())
             {
-                ImGui.SetTooltip("GATE 內的炸彈/目標/裝飾物通常都是 EventObj，關閉可看到玩家/NPC/怪物等其他種類。");
+                TcUi.Tooltip("GATE 內的炸彈/目標/裝飾物通常都是 EventObj，關閉可看到玩家/NPC/怪物等其他種類。");
             }
 
             var maxDistance = global::Saucy.Framework.ObjectDebugOverlay.MaxDistance;
@@ -353,9 +365,6 @@ public unsafe partial class PluginUI : Window
     /// jump segment at a time.</summary>
     private static void DrawCliffhangerJumpTest()
     {
-        ImGui.TextWrapped("站到定點後按對應「記錄」按鈕：先錄跳躍前的起點，走到跳躍點按「記錄跳躍點」，" +
-                           "跳過去落地後按「記錄跳躍後起點」。錄完可以用下面的按鈕個別測試移動/跳躍是否準確。");
-
         // Self-contained so this debug page doesn't depend on also having the main Cliffhanger
         // page open with its own "測試模式" checked — otherwise every button here silently does
         // nothing (OnUpdate's movement logic only runs when inGate, which needs TestRunActive true)
@@ -365,6 +374,8 @@ public unsafe partial class PluginUI : Window
         {
             Cliffhanger.CliffhangerAutomation.TestRunActive = testActive;
         }
+        SaucyTheme.HelpFold("站到定點後按對應「記錄」按鈕：先錄跳躍前的起點，走到跳躍點按「記錄跳躍點」，" +
+                            "跳過去落地後按「記錄跳躍後起點」。錄完可以用下面的按鈕個別測試移動/跳躍是否準確。");
         if (!testActive)
         {
             SaucyTheme.TextMuted("尚未啟用測試模式：下面的移動/跳躍按鈕不會有反應。");
@@ -500,16 +511,17 @@ public unsafe partial class PluginUI : Window
     /// </summary>
     private static void DrawGateSchedulePanel()
     {
-        DrawPanelHeader("GATE schedule".Loc(), "GATE schedule automation".Loc());
-        ImGui.TextWrapped("每小時 :55/:15/:35（活動開始前5分鐘）自動導航至最近的已記錄「活動解說員」；" +
-                           "每小時 :00/:20/:40 若在已記錄的支援 GATE NPC 附近，自動互動並嘗試參加。");
+        DrawPanelHeader("GATE schedule".Loc(), "GATE schedule automation".Loc(),
+            "每小時 :55/:15/:35（活動開始前5分鐘）自動導航至最近的已記錄「活動解說員」；" +
+            "每小時 :00/:20/:40 若在已記錄的支援 GATE NPC 附近，自動互動並嘗試參加。");
 
         var autoOpen = C.GoldSaucerGates.AutoOpenUiOnGateJoin;
-        if (ImGui.Checkbox("加入 GATE 時自動開啟並切換到對應頁面##AutoOpenUiOnGateJoin", ref autoOpen))
+        if (ImGui.Checkbox("加入 GATE 時自動開啟對應頁面###AutoOpenUiOnGateJoin", ref autoOpen))
         {
             C.GoldSaucerGates.AutoOpenUiOnGateJoin = autoOpen;
             C.Save();
         }
+        TcUi.HoverTip("加入 GATE 時自動開啟並切換到對應頁面");
 
         ImGui.Dummy(new(0, 4));
         var coordinatorAuto = C.GoldSaucerGates.EventCoordinatorAutoNavigate;
@@ -560,18 +572,18 @@ public unsafe partial class PluginUI : Window
             C.GoldSaucerGates.CliffhangerAutoJoin = cliffhangerAutoJoin;
             C.Save();
         }
-        if (ImGui.IsItemHovered())
+        if (TcUi.Hovered())
         {
-            ImGui.SetTooltip("僅在玩家靠近已記錄的對應 NPC 時才會嘗試互動並確認參加。報名互動之間有獨立的 30 秒冷卻，不會連續報名。");
+            TcUi.Tooltip("僅在玩家靠近已記錄的對應 NPC 時才會嘗試互動並確認參加。報名互動之間有獨立的 30 秒冷卻，不會連續報名。");
         }
         ImGui.SameLine();
         if (ImGui.Button("立即開始導航（不等時間）##ManualStartJoin"))
         {
             GateScheduleAutomation.TriggerManualJoin();
         }
-        if (ImGui.IsItemHovered())
+        if (TcUi.Hovered())
         {
-            ImGui.SetTooltip("忽略 :00/:20/:40 時間限制，現在就開始搜尋附近的支援 NPC 並嘗試前往互動（60 秒內有效）。");
+            TcUi.Tooltip("忽略 :00/:20/:40 時間限制，現在就開始搜尋附近的支援 NPC 並嘗試前往互動（60 秒內有效）。");
         }
 
         SaucyTheme.TextMuted("GATE 結束後（拿到獎勵或被淘汰都算）離開場地，走回最近的活動解說員等下一個 GATE：");
@@ -588,11 +600,11 @@ public unsafe partial class PluginUI : Window
             C.GoldSaucerGates.SliceIsRightReturnToCoordinatorAfterGate = sliceIsRightReturn;
             C.Save();
         }
-        if (ImGui.IsItemHovered())
+        if (TcUi.Hovered())
         {
-            ImGui.SetTooltip("只在對應的 GATE 模組啟用時生效。被淘汰時會等整場 GATE 結束才走。\n" +
-                             "只走過去、不對話；:55/:15/:35 時段一到由上面的排程照常互動。\n" +
-                             "走的途中自己移動會先讓位，停手 2 秒後接續；/saucy stop 或急停會取消。");
+            TcUi.Tooltip("只在對應的 GATE 模組啟用時生效。被淘汰時會等整場 GATE 結束才走。\n" +
+                         "只走過去、不對話；:55/:15/:35 時段一到由上面的排程照常互動。\n" +
+                         "走的途中自己移動會先讓位，停手 2 秒後接續；/saucy stop 或急停會取消。");
         }
         ImGui.SameLine();
         var cliffhangerReturn = C.GoldSaucerGates.CliffhangerReturnToCoordinator;
@@ -601,11 +613,11 @@ public unsafe partial class PluginUI : Window
             C.GoldSaucerGates.CliffhangerReturnToCoordinator = cliffhangerReturn;
             C.Save();
         }
-        if (ImGui.IsItemHovered())
+        if (TcUi.Hovered())
         {
-            ImGui.SetTooltip("Saucy 替你跟報名 NPC 互動之後，等對話結束就走回最近的活動解說員等下一場；\n" +
-                             "開著搶救小雛鳥大作戰的自動移動（讓 Saucy 代玩）時，改成這場結束後才走。只在該模組啟用時生效。\n" +
-                             "只走過去、不對話；自己移動會先讓位，/saucy stop 或急停會取消。");
+            TcUi.Tooltip("Saucy 替你跟報名 NPC 互動之後，等對話結束就走回最近的活動解說員等下一場；\n" +
+                         "開著搶救小雛鳥大作戰的自動移動（讓 Saucy 代玩）時，改成這場結束後才走。只在該模組啟用時生效。\n" +
+                         "只走過去、不對話；自己移動會先讓位，/saucy stop 或急停會取消。");
         }
         if (GateScheduleAutomation.IsReturningAfterGate)
         {
@@ -748,9 +760,6 @@ public unsafe partial class PluginUI : Window
 
     private static void DrawLeapOfFaithRecorder()
     {
-        ImGui.TextWrapped("手動玩一次 Leap of Faith 期間點選「開始記錄」，完成後點「停止」再「匯出」，" +
-                           "會在插件設定資料夾產生一份路線 JSON 檔案。");
-
         var recording = LeapOfFaith.LeapOfFaithRecorder.IsRecording;
         using (ImRaii.Disabled(recording))
         {
@@ -772,6 +781,8 @@ public unsafe partial class PluginUI : Window
         {
             LeapOfFaith.LeapOfFaithRecorder.Clear();
         }
+        SaucyTheme.HelpFold("手動玩一次 Leap of Faith 期間點選「開始記錄」，完成後點「停止」再「匯出」，" +
+                            "會在插件設定資料夾產生一份路線 JSON 檔案。");
 
         var count = LeapOfFaith.LeapOfFaithRecorder.Points.Count;
         var objCount = LeapOfFaith.LeapOfFaithRecorder.Objects.Count;
@@ -792,9 +803,6 @@ public unsafe partial class PluginUI : Window
 
     private static void DrawCliffhangerRecorder()
     {
-        ImGui.TextWrapped("手動玩一次 搶救小鳥大作戰 期間點選「開始記錄」，完成後點「停止」再「匯出」，" +
-                           "由於這關路線固定，錄好一次後可作為之後自動化的參考路線。");
-
         // Plugin reload clears in-memory Points, which disables "匯出路線 JSON" even though a real
         // recording from earlier this session already exists on disk — recover
         // it automatically (once) so the button reflects reality instead of looking permanently
@@ -831,6 +839,8 @@ public unsafe partial class PluginUI : Window
         {
             Cliffhanger.CliffhangerRecorder.Clear();
         }
+        SaucyTheme.HelpFold("手動玩一次 搶救小鳥大作戰 期間點選「開始記錄」，完成後點「停止」再「匯出」，" +
+                            "由於這關路線固定，錄好一次後可作為之後自動化的參考路線。");
 
         var count = Cliffhanger.CliffhangerRecorder.Points.Count;
         var objCount = Cliffhanger.CliffhangerRecorder.Objects.Count;

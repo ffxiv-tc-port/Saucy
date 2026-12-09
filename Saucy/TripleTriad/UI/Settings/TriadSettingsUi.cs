@@ -7,6 +7,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using TcUiKit;
 namespace Saucy.TripleTriad;
 
 internal static class TriadSettingsUi
@@ -63,6 +64,7 @@ internal static class TriadSettingsUi
             C.Save();
         }
 
+        ImGui.SameLine();
         ImGuiComponents.HelpMarker(
             ("Shows a searchable card list beside the Gold Saucer card UI, including Edit Deck (TriadBuddy-style [No.1] ordering). " +
             "Also shows NPC search on the main card collection screen.").Loc());
@@ -508,15 +510,19 @@ internal static class TriadSettingsUi
         }
 
         var tataruPraise = C.TriadWinTataruPraise;
-        if (ImGui.Checkbox("Ask Tataru to celebrate wins (requires TataruPraise)".Loc(), ref tataruPraise))
+        if (ImGui.Checkbox("Ask Tataru to celebrate wins".Loc(), ref tataruPraise))
         {
             C.TriadWinTataruPraise = tataruPraise;
             C.Save();
         }
-        ImGui.SameLine();
-        ImGuiComponents.HelpMarker(
-            "Every match you win, asks the TataruPraise plugin to say a line. Does nothing if that plugin is not installed, and never affects the match flow either way."
-                .Loc());
+        if (TcUi.InfoMarker())
+        {
+            using var tip = TcUi.BeginTooltip();
+            ImGui.TextUnformatted("Ask Tataru to celebrate wins (requires TataruPraise)".Loc());
+            ImGui.TextUnformatted(
+                "Every match you win, asks the TataruPraise plugin to say a line. Does nothing if that plugin is not installed, and never affects the match flow either way."
+                    .Loc());
+        }
     }
 
     private static void DrawSoundPicker()

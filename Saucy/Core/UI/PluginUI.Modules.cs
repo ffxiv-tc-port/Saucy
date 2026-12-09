@@ -11,6 +11,7 @@ using Saucy.LeapOfFaith;
 using Saucy.OtherGames;
 using System;
 using System.Collections.Generic;
+using TcUiKit;
 namespace Saucy;
 
 public unsafe partial class PluginUI
@@ -34,10 +35,10 @@ public unsafe partial class PluginUI
             C.Save();
         }
 
-        ImGui.TextWrapped("啟用後，孤樹無援的機台畫面開著時會自動幫你停力量表、並依每一刀的系統訊息手感" +
-                          "（沒手感／接觸到／很接近／正中目標）逐步收斂出最佳砍伐位置後揮斧。" +
-                          "除非你另外打開下面的「連續遊玩」並按下開始，" +
-                          "模組不會自己去找機台、不會自己互動、也不會自己開始新的一局。");
+        SaucyTheme.HelpFold("啟用後，孤樹無援的機台畫面開著時會自動幫你停力量表、並依每一刀的系統訊息手感" +
+                            "（沒手感／接觸到／很接近／正中目標）逐步收斂出最佳砍伐位置後揮斧。" +
+                            "除非你另外打開下面的「連續遊玩」並按下開始，" +
+                            "模組不會自己去找機台、不會自己互動、也不會自己開始新的一局。");
 
         ImGui.Dummy(new(0, 4));
         SaucyTheme.TextMuted("這是伺服器看得見的行為模式：自動出手沒有人類的反應延遲，連續遊玩時尤其明顯。" +
@@ -55,11 +56,11 @@ public unsafe partial class PluginUI
                 C.OutOnALimb.Difficulty = difficulty;
                 C.Save();
             }
-            if (ImGui.IsItemHovered())
+            if (TcUi.Hovered())
             {
-                ImGui.SetTooltip("第一階段力量表要停在哪一格。泰坦最快（獎勵最高）也最難停中，仙人掌怪最慢最好停。\n" +
-                                 "三個名字對應的是「當下量到的三段寬度排名」（最窄＝泰坦），" +
-                                 "不是寫死的節點編號——伺服器每一局給的區間寬度可以不一樣。");
+                TcUi.Tooltip("第一階段力量表要停在哪一格。泰坦最快（獎勵最高）也最難停中，仙人掌怪最慢最好停。\n" +
+                             "三個名字對應的是「當下量到的三段寬度排名」（最窄＝泰坦），" +
+                             "不是寫死的節點編號——伺服器每一局給的區間寬度可以不一樣。");
             }
 
             var tolerance = C.OutOnALimb.Tolerance;
@@ -85,10 +86,10 @@ public unsafe partial class PluginUI
                 C.OutOnALimb.AutoPowerMeter = autoPowerMeter;
                 C.Save();
             }
-            if (ImGui.IsItemHovered())
+            if (TcUi.Hovered())
             {
-                ImGui.SetTooltip("力量表畫面是孤樹無援與礦脈探索共用的，所以只有在附近確實認得出" +
-                                 "孤樹無援機台時才會幫你停——認不出來就完全不碰，由你自己停表，砍伐階段照樣會接手。");
+                TcUi.Tooltip("力量表畫面是孤樹無援與礦脈探索共用的，所以只有在附近確實認得出" +
+                             "孤樹無援機台時才會幫你停——認不出來就完全不碰，由你自己停表，砍伐階段照樣會接手。");
             }
 
             var autoContinue = C.OutOnALimb.AutoContinue;
@@ -97,10 +98,10 @@ public unsafe partial class PluginUI
                 C.OutOnALimb.AutoContinue = autoContinue;
                 C.Save();
             }
-            if (ImGui.IsItemHovered())
+            if (TcUi.Hovered())
             {
-                ImGui.SetTooltip("預設關閉：砍完一棵樹後的續戰確認框交給你自己按。" +
-                                 "開啟後，只有在剩餘時間足夠時才會接受；讀不到剩餘時間一律按「否」收工。");
+                TcUi.Tooltip("預設關閉：砍完一棵樹後的續戰確認框交給你自己按。" +
+                             "開啟後，只有在剩餘時間足夠時才會接受；讀不到剩餘時間一律按「否」收工。");
             }
 
             if (autoContinue)
@@ -126,10 +127,10 @@ public unsafe partial class PluginUI
                 C.OutOnALimb.LogBoardDiagnostics = logDiag;
                 C.Save();
             }
-            if (ImGui.IsItemHovered())
+            if (TcUi.Hovered())
             {
-                ImGui.SetTooltip("診斷用：每秒把機台面板的 AtkValue[0..15] 與指針刻度寫一行到 log（Information 等級）。" +
-                                 "只有要回報問題時才需要打開。");
+                TcUi.Tooltip("診斷用：每秒把機台面板的 AtkValue[0..15] 與指針刻度寫一行到 log（Information 等級）。" +
+                             "只有要回報問題時才需要打開。");
             }
         }
 
@@ -167,11 +168,11 @@ public unsafe partial class PluginUI
                 module?.StopAutoReplay("設定已關閉");
             }
         }
-        if (ImGui.IsItemHovered())
+        if (TcUi.Hovered())
         {
-            ImGui.SetTooltip("一局結束後自動再跟機台開下一局，省掉中間的等待。\n" +
-                             "🔴 預設關閉，而且光是打開這個開關還不會動作——一定要按下面的「開始連續遊玩」。\n" +
-                             "這是設計成短時間、有人在旁邊看著的用法，不是掛機：跑滿設定的局數就會自己停。");
+            TcUi.Tooltip("一局結束後自動再跟機台開下一局，省掉中間的等待。\n" +
+                         "🔴 預設關閉，而且光是打開這個開關還不會動作——一定要按下面的「開始連續遊玩」。\n" +
+                         "這是設計成短時間、有人在旁邊看著的用法，不是掛機：跑滿設定的局數就會自己停。");
         }
 
         if (!autoReplay)
@@ -190,9 +191,9 @@ public unsafe partial class PluginUI
         {
             C.Save();
         }
-        if (ImGui.IsItemHovered())
+        if (TcUi.Hovered())
         {
-            ImGui.SetTooltip("到達這個局數就自己停下來，要再跑得重新按一次「開始連續遊玩」。");
+            TcUi.Tooltip("到達這個局數就自己停下來，要再跑得重新按一次「開始連續遊玩」。");
         }
 
         if (module == null)
@@ -254,9 +255,9 @@ public unsafe partial class PluginUI
             C.Save();
         }
 
-        ImGui.TextWrapped("啟用後，開啟九宮幻卡的「幻卡交換」視窗時，會另外顯示一個小視窗，把你持有重複、" +
-                          "可換 MGP 的卡整理出來（依單張 MGP 價值排序，並標出目前用於牌組的卡）。" +
-                          "未啟用時不會顯示任何東西。");
+        SaucyTheme.HelpFold("啟用後，開啟九宮幻卡的「幻卡交換」視窗時，會另外顯示一個小視窗，把你持有重複、" +
+                            "可換 MGP 的卡整理出來（依單張 MGP 價值排序，並標出目前用於牌組的卡）。" +
+                            "未啟用時不會顯示任何東西。");
 
         if (enabled)
         {
@@ -271,10 +272,10 @@ public unsafe partial class PluginUI
             {
                 C.Save();
             }
-            if (ImGui.IsItemHovered())
+            if (TcUi.Hovered())
             {
-                ImGui.SetTooltip("保底值：只有持有數超過這個張數的卡才會被列為「可賣」，\n" +
-                                 "確保每種卡（含牌組用的那張）至少留下這麼多張。預設 1。");
+                TcUi.Tooltip("保底值：只有持有數超過這個張數的卡才會被列為「可賣」，\n" +
+                             "確保每種卡（含牌組用的那張）至少留下這麼多張。預設 1。");
             }
         }
 

@@ -60,6 +60,8 @@ public class Configuration : IPluginConfiguration
 
     public bool SaucyThemeEnabled { get; set; } = false;
 
+    public bool ShowAllDescriptions { get; set; } = false;
+
     public bool CollectionUiEnabled { get; set; } = true;
 
     [JsonProperty("BackgroundWorkCpuCores")]

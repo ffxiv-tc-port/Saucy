@@ -5,6 +5,7 @@ using Saucy.Framework.GoldSaucer;
 using Saucy.IPC;
 using Saucy.JumboCactpot;
 using Saucy.MiniCactpot;
+using TcUiKit;
 namespace Saucy;
 
 /// <summary>
@@ -15,13 +16,13 @@ public unsafe partial class PluginUI
 {
     private static void DrawNavigationPanel()
     {
-        DrawPanelHeader("Navigation".Loc(), "Travel to Gold Saucer activities".Loc());
+        DrawPanelHeader("Navigation".Loc(), "Travel to Gold Saucer activities".Loc(),
+            "Pick an activity to walk there. Teleports into the Gold Saucer if needed and uses the Saucer's aethernet when that saves a long walk.".Loc());
 
         DrawNavigationStatus();
         DrawJumboCactpotHaltRow("Nav");
 
         ImGui.Dummy(new(0, 4));
-        ImGui.TextWrapped("Pick an activity to walk there. Teleports into the Gold Saucer if needed and uses the Saucer's aethernet when that saves a long walk.".Loc());
 
         if (!Vnavmesh.IsInstalled)
         {
@@ -190,9 +191,9 @@ public unsafe partial class PluginUI
             GoldSaucerNavigator.StartRecordedSpot(spot);
         }
 
-        if (ImGui.IsItemHovered())
+        if (TcUi.Hovered())
         {
-            ImGui.SetTooltip(
+            TcUi.Tooltip(
                 "Walks there with arrival and failure feedback. If you move on your own while it walks, it pauses and picks up again once you stop; entering combat stops it.".Loc());
         }
     }

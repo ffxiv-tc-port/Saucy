@@ -11,6 +11,7 @@ using Saucy.LeapOfFaith;
 using Saucy.OtherGames;
 using System;
 using System.Numerics;
+using TcUiKit;
 namespace Saucy;
 
 public unsafe partial class PluginUI
@@ -25,7 +26,7 @@ public unsafe partial class PluginUI
             C.Save();
         }
 
-        ImGui.TextWrapped("在 GATE 期間顯示統計上的安全站位點。");
+        SaucyTheme.HelpFold("在 GATE 期間顯示統計上的安全站位點。");
 
         if (enabled)
         {
@@ -37,18 +38,15 @@ public unsafe partial class PluginUI
                 C.Save();
             }
 
-            if (autoMove)
-            {
-                SaucyTheme.TextMuted("當你不在安全點上時，會自動導航你移動到安全點。");
-            }
+            SaucyTheme.HelpFold("當你不在安全點上時，會自動導航你移動到安全點。");
 
             if (ImGui.Button("強制移動測試（忽略 GATE/安全點判定）##WindForceMove"))
             {
                 AnyWayTheWindBlows.TriggerForceMove();
             }
-            if (ImGui.IsItemHovered())
+            if (TcUi.Hovered())
             {
-                ImGui.SetTooltip("暴風倖存者還是沒自動移動時用這個測試——按一下觸發一次移動嘗試，跳過 GATE/安全點判定。");
+                TcUi.Tooltip("暴風倖存者還是沒自動移動時用這個測試——按一下觸發一次移動嘗試，跳過 GATE/安全點判定。");
             }
         }
 
@@ -140,7 +138,7 @@ public unsafe partial class PluginUI
             C.Save();
         }
 
-        ImGui.TextWrapped("啟用後將自動執行，為你自動遊玩 Air Force One 射擊乘坐小遊戲。");
+        SaucyTheme.HelpFold("啟用後將自動執行，為你自動遊玩 Air Force One 射擊乘坐小遊戲。");
 
         ImGui.Dummy(new(0, 4));
         var bombRadius = C.GoldSaucerGates.BombCircleRadius();
@@ -153,9 +151,9 @@ public unsafe partial class PluginUI
         {
             C.Save();
         }
-        if (ImGui.IsItemHovered())
+        if (TcUi.Hovered())
         {
-            ImGui.SetTooltip("炸彈周圍不開槍的範圍（紅圈）。太常打到炸彈就調大，目標一直因為炸彈跳過不打就調小。\n以 20 米遠為準，越近畫面上越大。");
+            TcUi.Tooltip("炸彈周圍不開槍的範圍（紅圈）。太常打到炸彈就調大，目標一直因為炸彈跳過不打就調小。\n以 20 米遠為準，越近畫面上越大。");
         }
 
         var targetRadius = C.GoldSaucerGates.TargetCircleRadius();
@@ -168,9 +166,9 @@ public unsafe partial class PluginUI
         {
             C.Save();
         }
-        if (ImGui.IsItemHovered())
+        if (TcUi.Hovered())
         {
-            ImGui.SetTooltip("目標本身被當成多大（綠圈）：炸彈靠近時改瞄這個圈離炸彈最遠的邊。\n調大比較敢瞄邊緣、調小比較常整個跳過。以 20 米遠為準。");
+            TcUi.Tooltip("目標本身被當成多大（綠圈）：炸彈靠近時改瞄這個圈離炸彈最遠的邊。\n調大比較敢瞄邊緣、調小比較常整個跳過。以 20 米遠為準。");
         }
 
         var samePointMs = C.GoldSaucerGates.AirForceSamePointShotIntervalMs;
@@ -183,10 +181,10 @@ public unsafe partial class PluginUI
         {
             C.Save();
         }
-        if (ImGui.IsItemHovered())
+        if (TcUi.Hovered())
         {
-            ImGui.SetTooltip("槍的射速有限：瞄點跟剛開過槍的位置相距 40 像素內、又還沒過這麼久，就先打別的目標。\n" +
-                             "同一個目標原本就有 250 毫秒不重打；這個值管的是「同一個位置」，不管是不是同一個物件。");
+            TcUi.Tooltip("槍的射速有限：瞄點跟剛開過槍的位置相距 40 像素內、又還沒過這麼久，就先打別的目標。\n" +
+                         "同一個目標原本就有 250 毫秒不重打；這個值管的是「同一個位置」，不管是不是同一個物件。");
         }
 
         var showCircles = C.GoldSaucerGates.AirForceShowPredictionCircles;
@@ -195,9 +193,9 @@ public unsafe partial class PluginUI
             C.GoldSaucerGates.AirForceShowPredictionCircles = showCircles;
             C.Save();
         }
-        if (ImGui.IsItemHovered())
+        if (TcUi.Hovered())
         {
-            ImGui.SetTooltip("關閉可提升畫面幀數，僅影響顯示，不影響自動避讓/鎖定邏輯。");
+            TcUi.Tooltip("關閉可提升畫面幀數，僅影響顯示，不影響自動避讓/鎖定邏輯。");
         }
 
         DrawGateRewardAutoClose("AirForce");
@@ -212,10 +210,10 @@ public unsafe partial class PluginUI
             C.GoldSaucerGates.GateRewardWindowAutoClose = autoClose;
             C.Save();
         }
-        if (ImGui.IsItemHovered())
+        if (TcUi.Hovered())
         {
-            ImGui.SetTooltip("結算視窗出現 2 秒後替你按關閉（Air Force One 會先等 Saucy 記下這場的金碟幣）。\n" +
-                             "結算視窗開著時遊戲大約 60 秒後才送你出副本；關掉後能不能早點離開，看 log 裡「金碟幣結算視窗」那幾行。");
+            TcUi.Tooltip("結算視窗出現 2 秒後替你按關閉（Air Force One 會先等 Saucy 記下這場的金碟幣）。\n" +
+                         "結算視窗開著時遊戲大約 60 秒後才送你出副本；關掉後能不能早點離開，看 log 裡「金碟幣結算視窗」那幾行。");
         }
     }
 
@@ -229,7 +227,7 @@ public unsafe partial class PluginUI
             C.Save();
         }
 
-        ImGui.TextWrapped("開啟後會在畫面上標出目前偵測到的終點或仙人掌盃位置與距離。");
+        SaucyTheme.HelpFold("開啟後會在畫面上標出目前偵測到的終點或仙人掌盃位置與距離。");
 
         if (enabled)
         {
@@ -248,11 +246,12 @@ public unsafe partial class PluginUI
             }
 
             var quickExit = C.GoldSaucerGates.LeapOfFaithQuickExit;
-            if (ImGui.Checkbox("入場後等一段時間直接退出任務（拿最低獎勵）##LeapOfFaithQuickExit", ref quickExit))
+            if (ImGui.Checkbox("提早退出任務（拿最低獎勵）###LeapOfFaithQuickExit", ref quickExit))
             {
                 C.GoldSaucerGates.LeapOfFaithQuickExit = quickExit;
                 C.Save();
             }
+            TcUi.HoverTip("入場後等一段時間直接退出任務（拿最低獎勵）");
 
             if (quickExit)
             {
@@ -284,9 +283,9 @@ public unsafe partial class PluginUI
             C.GoldSaucerGates.LeapOfFaithShowPlatformMarkers = showPlatforms;
             C.Save();
         }
-        if (ImGui.IsItemHovered())
+        if (TcUi.Hovered())
         {
-            ImGui.SetTooltip("點數量多時最耗效能的一項，優先關閉這個。");
+            TcUi.Tooltip("點數量多時最耗效能的一項，優先關閉這個。");
         }
 
         var showOwnTrail = C.GoldSaucerGates.LeapOfFaithShowOwnTrail;
@@ -319,9 +318,9 @@ public unsafe partial class PluginUI
         {
             LeapOfFaith.LeapOfFaithPlatformObserver.Clear();
         }
-        if (ImGui.IsItemHovered())
+        if (TcUi.Hovered())
         {
-            ImGui.SetTooltip("清掉舊版偵測邏輯留下的雜訊點（例如深淵/半空中的點），之後會用新邏輯重新累積。");
+            TcUi.Tooltip("清掉舊版偵測邏輯留下的雜訊點（例如深淵/半空中的點），之後會用新邏輯重新累積。");
         }
 
         // Checks live whether vnavmesh's navmesh actually has floor data over Leap of Faith's platforms
@@ -346,7 +345,7 @@ public unsafe partial class PluginUI
             C.Save();
         }
 
-        ImGui.TextWrapped("啟用後會朝最近的迷路陸行鳥雛鳥移動，並在炸彈太靠近時嘗試遠離。");
+        SaucyTheme.HelpFold("啟用後會朝最近的迷路陸行鳥雛鳥移動，並在炸彈太靠近時嘗試遠離。");
 
         if (enabled)
         {
@@ -366,9 +365,9 @@ public unsafe partial class PluginUI
                 {
                     CliffhangerAutomation.StartTestRun();
                 }
-                if (ImGui.IsItemHovered())
+                if (TcUi.Hovered())
                 {
-                    ImGui.SetTooltip("不等 GATE 實際開始，直接在目前位置從已錄製路線的第一個點開始跑；按一次就會重新從頭開始。");
+                    TcUi.Tooltip("不等 GATE 實際開始，直接在目前位置從已錄製路線的第一個點開始跑；按一次就會重新從頭開始。");
                 }
                 ImGui.SameLine();
                 if (ImGui.Button("停止測試##CliffhangerStopTestRun"))
@@ -406,9 +405,9 @@ public unsafe partial class PluginUI
         {
             C.Save();
         }
-        if (ImGui.IsItemHovered())
+        if (TcUi.Hovered())
         {
-            ImGui.SetTooltip("實際爆炸範圍未知，這只是畫面上紅色圓圈的猜測值，可依實際遊玩觀察調整。");
+            TcUi.Tooltip("實際爆炸範圍未知，這只是畫面上紅色圓圈的猜測值，可依實際遊玩觀察調整。");
         }
 
         var bombDisplaySeconds = C.GoldSaucerGates.CliffhangerBombDisplaySeconds;
@@ -420,9 +419,9 @@ public unsafe partial class PluginUI
         {
             C.Save();
         }
-        if (ImGui.IsItemHovered())
+        if (TcUi.Hovered())
         {
-            ImGui.SetTooltip("炸彈出現後標記/範圍圈只顯示這麼久就自動消失（閃避邏輯本身不受影響，一直到炸彈消失都會避開）。");
+            TcUi.Tooltip("炸彈出現後標記/範圍圈只顯示這麼久就自動消失（閃避邏輯本身不受影響，一直到炸彈消失都會避開）。");
         }
 
         var showOwnTrail = C.GoldSaucerGates.CliffhangerShowOwnTrail;
@@ -438,9 +437,9 @@ public unsafe partial class PluginUI
             C.GoldSaucerGates.CliffhangerShowBombBlastCircles = showBlast;
             C.Save();
         }
-        if (ImGui.IsItemHovered())
+        if (TcUi.Hovered())
         {
-            ImGui.SetTooltip("關閉可提升畫面幀數，僅影響顯示，不影響炸彈閃避邏輯。");
+            TcUi.Tooltip("關閉可提升畫面幀數，僅影響顯示，不影響炸彈閃避邏輯。");
         }
 
         ImGui.Dummy(new(0, 4));
@@ -462,9 +461,9 @@ public unsafe partial class PluginUI
     {
         ImGui.Dummy(new(0, 4));
         SaucyTheme.TextMuted("手動標記路線（起點/跳躍點/終點，依清單順序走）：");
+        SaucyTheme.HelpFold("只要清單裡有路點，「自動移動」開啟時就會強制優先使用這條路線（取代自動錄製重播），不需要另外開關。");
 
         var route = C.GoldSaucerGates.CliffhangerRoute;
-        SaucyTheme.TextMuted("只要清單裡有路點，「自動移動」開啟時就會強制優先使用這條路線（取代自動錄製重播），不需要另外開關。");
 
         for (var i = 0; i < route.Count; i++)
         {
@@ -545,7 +544,7 @@ public unsafe partial class PluginUI
             C.Save();
         }
 
-        ImGui.TextWrapped("這關的實際機制由 BossModReborn 接管，這裡只負責啟用/停用；報名 NPC 導航設定已統一移到「活動解說員排程」頁面。");
+        SaucyTheme.HelpFold("這關的實際機制由 BossModReborn 接管，這裡只負責啟用/停用；報名 NPC 導航設定已統一移到「活動解說員排程」頁面。");
 
         ImGui.Dummy(new(0, 4));
         SaucyTheme.TextMuted("進入 GATE 後先移動到場地邊界，再讓 BossModReborn 接管（不會再碰移動）：");
