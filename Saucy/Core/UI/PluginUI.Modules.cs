@@ -50,7 +50,7 @@ public unsafe partial class PluginUI
             using var indent = ImRaii.PushIndent();
 
             var difficulty = C.OutOnALimb.Difficulty;
-            ImGui.SetNextItemWidth(140f);
+            ImGui.SetNextItemWidth(140f.Scale());
             if (ImGuiEx.EnumCombo("力量表目標##LimbDifficulty", ref difficulty, names: LimbDifficultyNames))
             {
                 C.OutOnALimb.Difficulty = difficulty;
@@ -64,7 +64,7 @@ public unsafe partial class PluginUI
             }
 
             var tolerance = C.OutOnALimb.Tolerance;
-            ImGui.SetNextItemWidth(140f);
+            ImGui.SetNextItemWidth(140f.Scale());
             if (ImGui.SliderInt("容許誤差##LimbTolerance", ref tolerance, 1, 4))
             {
                 C.OutOnALimb.Tolerance = Math.Clamp(tolerance, 1, 4);
@@ -107,7 +107,7 @@ public unsafe partial class PluginUI
             if (autoContinue)
             {
                 var stopAt = C.OutOnALimb.StopAtSecondsRemaining;
-                ImGui.SetNextItemWidth(140f);
+                ImGui.SetNextItemWidth(140f.Scale());
                 if (ImGui.DragInt("剩餘秒數低於此值就收工##LimbStopAt", ref stopAt, 0.5f, 0, 60))
                 {
                     C.OutOnALimb.StopAtSecondsRemaining = Math.Clamp(stopAt, 0, 60);
@@ -185,7 +185,7 @@ public unsafe partial class PluginUI
         }
 
         var maxGames = C.OutOnALimb.AutoReplayMaxGames;
-        ImGui.SetNextItemWidth(140f);
+        ImGui.SetNextItemWidth(140f.Scale());
         if (ImGui.SliderInt("最多自動幾局##LimbReplayCap", ref maxGames, 1, 20))
         {
             C.OutOnALimb.AutoReplayMaxGames = Math.Clamp(maxGames, 1, 20);
@@ -212,7 +212,7 @@ public unsafe partial class PluginUI
             using (ImRaii.PushColor(ImGuiCol.ButtonHovered, SaucyTheme.TextErrorColor))
             using (ImRaii.PushColor(ImGuiCol.ButtonActive, SaucyTheme.TextErrorColor))
             {
-                if (ImGui.Button("■ 停止連續遊玩##LimbReplayStop", new(220f, 0f)))
+                if (ImGui.Button("■ 停止連續遊玩##LimbReplayStop", new(220f.Scale(), 0f)))
                 {
                     module.StopAutoReplay("使用者按下停止");
                 }
@@ -223,7 +223,7 @@ public unsafe partial class PluginUI
         }
         else
         {
-            if (ImGui.Button("▶ 開始連續遊玩##LimbReplayStart", new(220f, 0f)))
+            if (ImGui.Button("▶ 開始連續遊玩##LimbReplayStart", new(220f.Scale(), 0f)))
             {
                 module.StartAutoReplay();
             }
@@ -266,7 +266,7 @@ public unsafe partial class PluginUI
         {
             using var indent = ImRaii.PushIndent();
             var keep = C.SellCardsKeepAtLeast;
-            ImGui.SetNextItemWidth(220);
+            ImGui.SetNextItemWidth(220f.Scale());
             if (ImGui.SliderInt("每種卡至少保留##SellCardsKeepAtLeast", ref keep, 0, Configuration.SellCardsMaxKeepAtLeast))
             {
                 C.SellCardsKeepAtLeast = Math.Clamp(keep, 0, Configuration.SellCardsMaxKeepAtLeast);

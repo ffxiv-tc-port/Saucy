@@ -256,7 +256,7 @@ public unsafe partial class PluginUI
             if (quickExit)
             {
                 var delay = C.GoldSaucerGates.LeapOfFaithQuickExitDelaySeconds;
-                ImGui.SetNextItemWidth(220);
+                ImGui.SetNextItemWidth(220f.Scale());
                 if (ImGui.SliderInt("等待秒數##LeapOfFaithQuickExitDelay", ref delay, 0, GoldSaucerGateSettings.LeapOfFaithQuickExitMaxDelaySeconds))
                 {
                     C.GoldSaucerGates.LeapOfFaithQuickExitDelaySeconds = delay;

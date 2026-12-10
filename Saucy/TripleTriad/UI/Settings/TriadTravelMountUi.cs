@@ -1,6 +1,7 @@
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Components;
 using Dalamud.Interface.Utility.Raii;
+using ECommons.ImGuiMethods;
 using ECommons.LanguageHelpers;
 using Lumina.Excel.Sheets;
 using System;
@@ -15,7 +16,7 @@ internal static class TriadTravelMountUi
         ImGui.Dummy(new(0, 4));
 
         var selectedMountId = C.TriadCollection.TravelMountId;
-        ImGui.SetNextItemWidth(280f * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(280f.Scale());
         using var mountCombo = ImRaii.Combo("##TriadTravelMount", GetPreviewLabel(selectedMountId));
         if (mountCombo)
         {

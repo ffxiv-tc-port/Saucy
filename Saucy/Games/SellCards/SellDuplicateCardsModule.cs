@@ -1,5 +1,6 @@
 using Dalamud.Bindings.ImGui;
 using Dalamud.Memory;
+using ECommons.ImGuiMethods;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using Saucy.Framework;
 using System;
@@ -145,7 +146,7 @@ public unsafe class SellDuplicateCardsModule : Module
 
     private void DrawWindow()
     {
-        ImGui.SetNextWindowSize(new Vector2(420f, 360f), ImGuiCond.FirstUseEver);
+        ImGui.SetNextWindowSize(new Vector2(420f, 360f).Scale(), ImGuiCond.FirstUseEver);
         // ⚠️ ImGui.Begin 必須無條件配對 ImGui.End（與 BeginTable/BeginChild 的規則相反）。
         // 這個視窗可被玩家收合，收合時 Begin 回 false，此處以手動 try/finally 保證 End 一定被呼叫；
         // ImGuiScopes.Window 現已無條件 End、兩者等價，此處維持手動寫法不動。

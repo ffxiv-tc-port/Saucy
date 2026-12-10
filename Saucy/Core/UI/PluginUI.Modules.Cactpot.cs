@@ -1,5 +1,6 @@
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility.Raii;
+using ECommons.ImGuiMethods;
 using ECommons.LanguageHelpers;
 using System;
 using JumboNumberPlan = Saucy.JumboCactpot.JumboCactpotNumberPlan;
@@ -75,7 +76,7 @@ public unsafe partial class PluginUI
             ImGui.Dummy(new(0, 4));
 
             var clickInterval = C.MiniCactpotClickIntervalMs;
-            ImGui.SetNextItemWidth(220);
+            ImGui.SetNextItemWidth(220f.Scale());
             if (ImGui.SliderInt("點擊間隔（毫秒）##MiniCactpotClickInterval", ref clickInterval,
                     Configuration.MiniCactpotMinClickIntervalMs, Configuration.MiniCactpotMaxClickIntervalMs))
             {
@@ -93,7 +94,7 @@ public unsafe partial class PluginUI
             }
 
             var closeDelay = C.MiniCactpotCloseDelayMs;
-            ImGui.SetNextItemWidth(220);
+            ImGui.SetNextItemWidth(220f.Scale());
             if (ImGui.SliderInt("開獎後關窗延遲（毫秒）##MiniCactpotCloseDelay", ref closeDelay,
                     0, Configuration.MiniCactpotMaxCloseDelayMs))
             {
@@ -129,7 +130,7 @@ public unsafe partial class PluginUI
             {
                 using var praiseIndent = ImRaii.PushIndent();
                 var threshold = C.MiniCactpotJackpotThresholdMgp;
-                ImGui.SetNextItemWidth(220);
+                ImGui.SetNextItemWidth(220f.Scale());
                 if (ImGui.SliderInt("提醒門檻（金碟幣）##MiniCactpotTataruThreshold", ref threshold,
                         Configuration.MiniCactpotJackpotMinThresholdMgp,
                         Configuration.MiniCactpotJackpotMaxThresholdMgp))
@@ -238,7 +239,7 @@ public unsafe partial class PluginUI
                 else
                 {
                     var fixedNumber = C.JumboCactpotFixedNumber;
-                    ImGui.SetNextItemWidth(220);
+                    ImGui.SetNextItemWidth(220f.Scale());
                     if (ImGui.InputInt("Fixed number".Loc() + "##JumboCactpotFixedNumber", ref fixedNumber))
                     {
                         C.JumboCactpotFixedNumber = Math.Clamp(fixedNumber, 0, Configuration.JumboCactpotMaxNumber);
@@ -374,7 +375,7 @@ public unsafe partial class PluginUI
                 continue;
             }
 
-            ImGui.SetNextItemWidth(160);
+            ImGui.SetNextItemWidth(160f.Scale());
             var number = slot.Number;
             if (ImGui.InputInt($"##JumboCactpotTicketNumber{i}", ref number))
             {

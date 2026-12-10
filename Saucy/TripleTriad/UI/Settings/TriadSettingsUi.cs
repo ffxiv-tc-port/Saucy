@@ -2,6 +2,7 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Components;
 using Dalamud.Interface.Utility.Raii;
+using ECommons.ImGuiMethods;
 using ECommons.LanguageHelpers;
 using System;
 using System.Diagnostics;
@@ -127,7 +128,7 @@ internal static class TriadSettingsUi
     {
         var threads = Configuration.ClampDeckOptimizerMaxThreads(C.DeckOptimizerMaxThreads);
         var maxCores = Environment.ProcessorCount;
-        ImGui.SetNextItemWidth(220f * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(220f.Scale());
         if (ImGui.SliderInt("Optimizer threads (0 = all)".Loc(), ref threads, 0, maxCores, threads == 0 ? "All".Loc() : "%d"))
         {
             C.DeckOptimizerMaxThreads = Configuration.ClampDeckOptimizerMaxThreads(threads);
@@ -155,7 +156,7 @@ internal static class TriadSettingsUi
     private static void DrawDeckOptimizerTimeoutSlider()
     {
         var timeout = Math.Clamp(C.DeckOptimizerTimeoutMinutes, 1, 15);
-        ImGui.SetNextItemWidth(220f * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(220f.Scale());
         if (ImGui.SliderInt("Optimizer timeout (min)".Loc(), ref timeout, 1, 15, "%d min".Loc()))
         {
             C.DeckOptimizerTimeoutMinutes = Math.Clamp(timeout, 1, 15);
@@ -328,7 +329,7 @@ internal static class TriadSettingsUi
         ImGui.SameLine();
         ImGuiComponents.HelpMarker(
             "Game recommended uses FFXIV's built-in deck suggestion for the current match (not Saucy sims).".Loc());
-        ImGui.SetNextItemWidth(300f * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(300f.Scale());
         using var deckCombo = ImRaii.Combo("##SaucyDeckSelect", previewName);
         if (deckCombo)
         {
@@ -378,7 +379,7 @@ internal static class TriadSettingsUi
             using var subIndent = ImRaii.PushIndent();
             ImGui.Text("How many times:".Loc());
             ImGui.SameLine();
-            ImGui.SetNextItemWidth(56f * ImGuiHelpers.GlobalScale);
+            ImGui.SetNextItemWidth(56f.Scale());
             var count = Math.Max(1, C.TriadMatchCount);
             if (ImGui.InputInt("###TriadMatchCount", ref count) ||
                 ImGui.IsItemDeactivatedAfterEdit())
@@ -527,7 +528,7 @@ internal static class TriadSettingsUi
 
     private static void DrawSoundPicker()
     {
-        ImGui.SetNextItemWidth(140f * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth(140f.Scale());
         using var soundCombo = ImRaii.Combo("###SelectSound", C.SelectedSound);
         if (soundCombo)
         {

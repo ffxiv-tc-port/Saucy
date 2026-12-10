@@ -50,12 +50,7 @@ public unsafe partial class PluginUI : Window
 
     public PluginUI() : base("Saucy###Saucy")
     {
-        Size = new Vector2(310, 440);
         SizeCondition = ImGuiCond.FirstUseEver;
-        SizeConstraints = new WindowSizeConstraints
-        {
-            MinimumSize = new(280, 240), MaximumSize = new(float.MaxValue, float.MaxValue)
-        };
     }
 
     public bool Enabled { get; set; } = false;
@@ -112,6 +107,13 @@ public unsafe partial class PluginUI : Window
     public override void PreDraw()
     {
         base.PreDraw();
+
+        // Window 套用 Size／SizeConstraints 時會再乘 GlobalScale，這裡先除掉，只留字級比。
+        Size = new Vector2(310, 440).Scale() / ImGuiHelpers.GlobalScale;
+        SizeConstraints = new WindowSizeConstraints
+        {
+            MinimumSize = new Vector2(280, 240).Scale() / ImGuiHelpers.GlobalScale, MaximumSize = new(float.MaxValue, float.MaxValue)
+        };
 
         _themeScope?.Dispose();
         _themeScope = SaucyTheme.PushScope();

@@ -1,8 +1,10 @@
 ﻿using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Components;
 using Dalamud.Interface.Windowing;
+using ECommons.ImGuiMethods;
 using ECommons.LanguageHelpers;
 using System;
+using System.Numerics;
 namespace Saucy.TripleTriad;
 
 public class TriadNpcStatsWindow : Window, IDisposable
@@ -18,17 +20,22 @@ public class TriadNpcStatsWindow : Window, IDisposable
 
         IsOpen = false;
 
-        SizeConstraints = new WindowSizeConstraints
-        {
-            MinimumSize = new(350, 0), MaximumSize = new(700, 800)
-        };
-
         Flags = ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoScrollbar;
         RespectCloseHotkey = false;
     }
 
     public void Dispose()
     {
+    }
+
+    public override void PreDraw()
+    {
+        base.PreDraw();
+        // Window 套用 SizeConstraints 時會再乘 GlobalScale，這裡先除掉，只留字級比。
+        SizeConstraints = new WindowSizeConstraints
+        {
+            MinimumSize = new Vector2(350, 0).Scale() / ImGuiHelpers.GlobalScale, MaximumSize = new Vector2(700, 800).Scale() / ImGuiHelpers.GlobalScale
+        };
     }
 
     public void SetupAndOpen(TriadNpc? triadNpc)

@@ -2,6 +2,7 @@
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
+using ECommons.ImGuiMethods;
 using ECommons.LanguageHelpers;
 using System;
 using System.Collections.Generic;
@@ -64,11 +65,6 @@ public unsafe class TriadCardSearchWindow : Window, IDisposable
 
         PositionCondition = ImGuiCond.Always;
         SizeCondition = ImGuiCond.Always;
-
-        SizeConstraints = new WindowSizeConstraints
-        {
-            MinimumSize = new(WindowContentWidth + 20, 0), MaximumSize = new(WindowContentWidth + 20, 1000)
-        };
 
         ForceMainWindow = true;
         RespectCloseHotkey = false;
@@ -331,6 +327,12 @@ public unsafe class TriadCardSearchWindow : Window, IDisposable
     public override void PreDraw()
     {
         base.PreDraw();
+
+        // Window 套用 SizeConstraints 時會再乘 GlobalScale，這裡先除掉，只留字級比。
+        SizeConstraints = new WindowSizeConstraints
+        {
+            MinimumSize = new Vector2(WindowContentWidth + 20, 0).Scale() / ImGuiHelpers.GlobalScale, MaximumSize = new Vector2(WindowContentWidth + 20, 1000).Scale() / ImGuiHelpers.GlobalScale
+        };
 
         if (!IsGameDataReady || !uiReaderCardList.IsVisible)
         {
