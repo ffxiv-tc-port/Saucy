@@ -444,7 +444,7 @@ public unsafe partial class PluginUI
 
         ImGui.Dummy(new(0, 4));
         ImGui.TextWrapped("路線固定但有炸彈障礙物。若要重新確認目標/炸彈 DataId，可到「除錯」分頁用" +
-                           "「搶救小鳥大作戰 路徑記錄」再錄一次手動遊玩紀錄。");
+                           "「搶救小雛鳥大作戰 路徑記錄」再錄一次手動遊玩紀錄。");
 
         var expectedGateType = global::Saucy.Framework.Module.GateType.Cliffhanger;
         SaucyTheme.TextMuted($"目前偵測到的 GateType：{CliffhangerAutomation.LastObservedGateType}" +

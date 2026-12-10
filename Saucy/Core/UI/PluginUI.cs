@@ -356,9 +356,9 @@ public unsafe partial class PluginUI : Window
 
         ImGuiLayout.DrawCollapsingSection("Leap of Faith 路徑記錄", ImGuiTreeNodeFlags.DefaultOpen, DrawLeapOfFaithRecorder);
 
-        ImGuiLayout.DrawCollapsingSection("搶救小鳥大作戰 路徑記錄", ImGuiTreeNodeFlags.DefaultOpen, DrawCliffhangerRecorder);
+        ImGuiLayout.DrawCollapsingSection("搶救小雛鳥大作戰 路徑記錄", ImGuiTreeNodeFlags.DefaultOpen, DrawCliffhangerRecorder);
 
-        ImGuiLayout.DrawCollapsingSection("搶救小鳥大作戰 跳躍測試（3點）", ImGuiTreeNodeFlags.DefaultOpen, DrawCliffhangerJumpTest);
+        ImGuiLayout.DrawCollapsingSection("搶救小雛鳥大作戰 跳躍測試（3點）", ImGuiTreeNodeFlags.DefaultOpen, DrawCliffhangerJumpTest);
     }
 
     /// <summary>Scoped-down jump-mechanics test: record just 3 points (approach start, jump
@@ -390,7 +390,7 @@ public unsafe partial class PluginUI : Window
         var moduleEnabled = C.IsModuleEnabled(ModuleNames.Cliffhanger);
         if (!moduleEnabled)
         {
-            SaucyTheme.TextMuted("Cliffhanger 模組本身尚未啟用（在「搶救小鳥大作戰」頁面的「啟用」）：" +
+            SaucyTheme.TextMuted("Cliffhanger 模組本身尚未啟用（在「搶救小雛鳥大作戰」頁面的「啟用」）：" +
                                   "自動移動邏輯完全不會執行，按鈕會自動幫你啟用。");
         }
 
@@ -569,7 +569,7 @@ public unsafe partial class PluginUI : Window
         }
         ImGui.SameLine();
         var cliffhangerAutoJoin = C.GoldSaucerGates.CliffhangerAutoJoin;
-        if (ImGui.Checkbox("搶救小鳥大作戰##CliffhangerAutoJoin", ref cliffhangerAutoJoin))
+        if (ImGui.Checkbox("搶救小雛鳥大作戰##CliffhangerAutoJoin", ref cliffhangerAutoJoin))
         {
             C.GoldSaucerGates.CliffhangerAutoJoin = cliffhangerAutoJoin;
             C.Save();
@@ -685,7 +685,7 @@ public unsafe partial class PluginUI : Window
         // Cliffhanger's registration NPC has two physical spots (confirmed by user), so it gets
         // its own add/delete list instead of the single-spot record button used above.
         ImGui.Dummy(new(0, 4));
-        SaucyTheme.TextMuted("搶救小鳥大作戰　報名 NPC 自動導航（這個 GATE 有兩個報名 NPC，逐一鎖定後新增）：");
+        SaucyTheme.TextMuted("搶救小雛鳥大作戰　報名 NPC 自動導航（這個 GATE 有兩個報名 NPC，逐一鎖定後新增）：");
         var cliffhangerSpots = C.GoldSaucerGates.CliffhangerNpcSpots;
         for (var i = cliffhangerSpots.Count - 1; i >= 0; i--)
         {
@@ -833,7 +833,7 @@ public unsafe partial class PluginUI : Window
                 // then "匯出路線 JSON") the second one is easy to forget.
                 Cliffhanger.CliffhangerRecorder.StopRecording();
                 var path = Cliffhanger.CliffhangerRecorder.Export();
-                Svc.Chat.Print($"[Saucy] 已停止記錄並匯出 搶救小鳥大作戰 至：\n{path}");
+                Svc.Chat.Print($"[Saucy] 已停止記錄並匯出 搶救小雛鳥大作戰 至：\n{path}");
             }
         }
         ImGui.SameLine();
@@ -841,7 +841,7 @@ public unsafe partial class PluginUI : Window
         {
             Cliffhanger.CliffhangerRecorder.Clear();
         }
-        SaucyTheme.HelpFold("手動玩一次 搶救小鳥大作戰 期間點選「開始記錄」，完成後點「停止」再「匯出」，" +
+        SaucyTheme.HelpFold("手動玩一次 搶救小雛鳥大作戰 期間點選「開始記錄」，完成後點「停止」再「匯出」，" +
                             "由於這關路線固定，錄好一次後可作為之後自動化的參考路線。");
 
         var count = Cliffhanger.CliffhangerRecorder.Points.Count;
@@ -856,7 +856,7 @@ public unsafe partial class PluginUI : Window
             if (ImGui.Button("匯出路線 JSON##Cliffhanger"))
             {
                 var path = Cliffhanger.CliffhangerRecorder.Export();
-                Svc.Chat.Print($"[Saucy] 已匯出 搶救小鳥大作戰 記錄至：\n{path}");
+                Svc.Chat.Print($"[Saucy] 已匯出 搶救小雛鳥大作戰 記錄至：\n{path}");
             }
         }
     }

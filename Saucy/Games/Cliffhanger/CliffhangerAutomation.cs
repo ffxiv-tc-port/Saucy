@@ -9,7 +9,7 @@ using System.Numerics;
 namespace Saucy.Cliffhanger;
 
 /// <summary>
-/// Cliffhanger (搶救小鳥大作戰) has a real GFateDirector like most other GATEs.
+/// Cliffhanger (搶救小雛鳥大作戰) has a real GFateDirector like most other GATEs.
 /// the rescue target is EventNpc DataId 1010469 ("迷路的陸行鳥雛鳥"), and the main hazard is BattleNpc DataId 3782.
 /// Steers toward the nearest chick while trying to keep distance from any nearby bomb. Movement goes through PreciseMovement; the jump itself is a simulated key tap.
 /// </summary>

@@ -12,7 +12,7 @@ namespace Saucy.Cliffhanger;
 
 /// <summary>
 /// Records the player's position and nearby GameObjects (bombs, chocobo chicks, etc.) while
-/// manually playing Cliffhanger (搶救小鳥大作戰). Unlike Leap of Faith, the route here is fixed
+/// manually playing Cliffhanger (搶救小雛鳥大作戰). Unlike Leap of Faith, the route here is fixed
 /// per the user's description, so a single recorded run should be directly replayable — this tool
 /// captures that reference run so the real route/obstacle DataIds can be identified from real data
 /// instead of guessed. CliffhangerAutomation replays it via BuildReplayRoute; recording is driven from the
