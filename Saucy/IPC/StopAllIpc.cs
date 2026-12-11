@@ -10,7 +10,7 @@ namespace Saucy.IPC;
 
 /// <summary>急停端點 <c>Saucy.StopAll</c>（Action&lt;string&gt;，參數是呼叫端署名，寫進記錄）。</summary>
 /// <remarks>任何執行緒都可以呼叫、不會擲例外給呼叫端：在 framework 執行緒上當場停；其他執行緒只排隊，下一幀由 <see cref="ProcessPending"/> 停。
-/// 停止點與 <c>/saucy stop</c> 共用 <see cref="StopNow"/>（同一份清單，含金碟導航／仙人微彩／仙人仙彩／GATE 手動觸發與定時走去活動解說員／孤樹無援連續遊玩）；不改、不存設定。
+/// 停止點與 <c>/saucy stop</c> 共用 <see cref="StopNow"/>（同一份清單，含金碟導航／仙人微彩／仙人仙彩／GATE 手動觸發與定時走去活動解說員／孤樹無援連續遊玩與直送）；不改、不存設定。
 /// 仙人仙彩另外關上 <see cref="JumboCactpotHalt"/>（不存檔），使用者按「解除急停」才恢復。
 /// 刻意只提供停止、不提供開始：開始一律要使用者自己按。</remarks>
 internal sealed class StopAllIpc : IDisposable
@@ -121,6 +121,11 @@ internal sealed class StopAllIpc : IDisposable
             {
                 stopped.Add("孤樹無援連續遊玩");
             }
+
+            if (limb?.DirectRunning == true)
+            {
+                stopped.Add("孤樹無援直送");
+            }
         });
 
         // 無論旗標如何都走一次：每個停止點都是冪等的，而且只收自己發起的導航與 AI。
@@ -143,6 +148,7 @@ internal sealed class StopAllIpc : IDisposable
             }
         });
         Step("孤樹無援連續遊玩", () => limb?.StopAutoReplay($"停止全部自動化（{label}）"));
+        Step("孤樹無援直送", () => limb?.StopDirect($"急停（{label}）"));
         Step("仙人微彩交棒 Questionable", () =>
         {
             var mini = global::Saucy.Saucy.ModuleManager?.GetModule<MiniCactpotModule>();

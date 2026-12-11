@@ -21,6 +21,66 @@ internal static class LimbMachine
 
     private static HashSet<string>? machineNames;
 
+    /// <summary>陸行鳥廣場（TerritoryType 388）：公共機台只擺在這一區，直送只支援這裡。</summary>
+    internal const ushort ChocoboSquareTerritory = 388;
+
+    /// <summary>EObj 表 Data＝機台事件（<see cref="LimbDirectNative.MachineEventId"/>）的列號；第一次用到才從資料表算。</summary>
+    private static HashSet<uint>? arcadeBaseIds;
+
+    /// <summary>找陸行鳥廣場的公共機台（EventObj、BaseId 屬於機台事件的 EObj 列）。回傳的物件只在當幀有效，不可存起來。</summary>
+    internal static bool TryFindArcadeMachine(out IGameObject? machine)
+    {
+        machine = null;
+        var baseIds = arcadeBaseIds ??= BuildArcadeBaseIds();
+        if (baseIds.Count == 0)
+        {
+            return false;
+        }
+
+        var bestDistance = float.MaxValue;
+        foreach (var obj in Svc.Objects)
+        {
+            if (obj.ObjectKind != ObjectKind.EventObj || !baseIds.Contains(obj.BaseId))
+            {
+                continue;
+            }
+
+            var distance = ObjectHelper.GetHorizontalEdgeDistance(obj);
+            if (distance <= MaxDistance && distance < bestDistance)
+            {
+                bestDistance = distance;
+                machine = obj;
+            }
+        }
+
+        return machine != null;
+    }
+
+    /// <summary>附近的孤樹無援機台是不是房屋家具版（直送不支援，只用來給提示）。</summary>
+    internal static bool IsNearHousingMachine() =>
+        TryFindNearbyMachine(out var machine) && machine?.ObjectKind == ObjectKind.Housing;
+
+    private static HashSet<uint> BuildArcadeBaseIds()
+    {
+        var ids = new HashSet<uint>();
+        var sheet = Svc.Data.GetExcelSheet<EObj>();
+        if (sheet != null)
+        {
+            foreach (var row in sheet)
+            {
+                if (row.Data == LimbDirectNative.MachineEventId)
+                {
+                    ids.Add(row.RowId);
+                }
+            }
+        }
+
+        Svc.Log.Information(ids.Count == 0
+            ? "[OutOnALimb] EObj 表找不到孤樹無援機台事件的列，直送找不到機台"
+            : $"[OutOnALimb] 孤樹無援機台 EObj 列：{string.Join(", ", ids)}");
+        return ids;
+    }
+
     /// <summary>附近是否有一台孤樹無援機台。取不到名稱資料時回 false（寧可不動作）。</summary>
     internal static bool IsNearLimbMachine() => TryFindNearbyMachine(out _);
 

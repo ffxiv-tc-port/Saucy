@@ -10,6 +10,7 @@ namespace Saucy.OutOnALimb;
 /// 本檔契約：只在視窗 PreSetup 認出「這一扇是 Saucy 接下來會按的」才請 YesAlready 暫停並記下位址；
 /// 按的時候只按記下的那一扇。認不出、或問不到 YesAlready＝不記，Saucy 不按（交給 YesAlready 或玩家），不會同幀兩邊一起按。
 /// 位址只做等值比較，從不解參；同一位址再次 PreSetup＝記下的那扇已不在，先清掉。只在 framework 執行緒呼叫。
+/// 直送執行中例外：自己剛戳過機台後開的選單／確認框一律請 YesAlready 讓開、Saucy 也不按；選單請不動＝直送不開始。
 /// </summary>
 public unsafe partial class OutOnALimbModule
 {
@@ -66,6 +67,13 @@ public unsafe partial class OutOnALimbModule
         {
             claimedYesno = nint.Zero;
             claimedYesnoKind = YieldKind.None;
+        }
+
+        // 直送不按任何視窗，只請 YesAlready 別替使用者按掉開局時跳出的確認框。
+        if (address != nint.Zero && IsDirectMenuWindow())
+        {
+            YesAlready.TryPauseSelectYesno(YieldMs);
+            return;
         }
 
         var kind = ClassifySetupYesno(setup, out var prompt);
@@ -125,6 +133,12 @@ public unsafe partial class OutOnALimbModule
         if (address != nint.Zero && address == claimedMenu)
         {
             claimedMenu = nint.Zero;
+        }
+
+        if (address != nint.Zero && IsDirectMenuWindow())
+        {
+            ClaimDirectSelectString();
+            return;
         }
 
         if (address == nint.Zero || !AutoReplayRunning || !Cfg.AutoReplay || LimbBoard.IsBotanistOpen ||

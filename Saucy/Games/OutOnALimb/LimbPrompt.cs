@@ -42,6 +42,78 @@ internal static class LimbPrompt
         return false;
     }
 
+    private static string[]? feePrefixes;
+
+    /// <summary>從機台開局提示文字解出這一局要花的金碟幣；解不出回 null（呼叫端不開始）。</summary>
+    internal static int? TryParseFee(string? prompt) => ParseFee(prompt, feePrefixes ??= BuildFeePrefixes());
+
+    /// <summary>純函式：提示文字裡恰好一行是「模板行去掉尾端數字後的前綴＋整數」時回那個整數，否則 null。
+    /// 方括號行（所持金碟幣）不算；零行或多行不同數字都回 null。</summary>
+    internal static int? ParseFee(string? prompt, IReadOnlyList<string> prefixes)
+    {
+        if (string.IsNullOrWhiteSpace(prompt) || prefixes.Count == 0)
+        {
+            return null;
+        }
+
+        int? fee = null;
+        foreach (var rawLine in prompt.Replace("\r", string.Empty).Split('\n'))
+        {
+            var line = rawLine.Trim();
+            foreach (var prefix in prefixes)
+            {
+                if (!line.StartsWith(prefix, System.StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                var rest = line[prefix.Length..].Replace(",", string.Empty).Trim();
+                if (rest.Length == 0 || !int.TryParse(rest, System.Globalization.NumberStyles.None, null, out var value))
+                {
+                    continue;
+                }
+
+                if (fee != null && fee.Value != value)
+                {
+                    return null;
+                }
+
+                fee = value;
+            }
+        }
+
+        return fee;
+    }
+
+    /// <summary>模板 9321 各行去掉尾端數字與空白後的前綴（長度 ≥2、不以方括號開頭）。</summary>
+    internal static string[] FeePrefixesFromTemplate(string? template)
+    {
+        var list = new List<string>();
+        if (string.IsNullOrWhiteSpace(template))
+        {
+            return [];
+        }
+
+        foreach (var rawLine in template.Replace("\r", string.Empty).Split('\n'))
+        {
+            var prefix = rawLine.Trim().TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9', ',', ' ');
+            if (prefix.Length >= 2 && prefix[0] != '[' && !list.Contains(prefix))
+            {
+                list.Add(prefix);
+            }
+        }
+
+        return [.. list];
+    }
+
+    private static string[] BuildFeePrefixes()
+    {
+        var text = Svc.Data.GetExcelSheet<Addon>()?.GetRowOrDefault(PlayConfirmAddonRowId)?.Text.ExtractText();
+        var prefixes = FeePrefixesFromTemplate(text);
+        Svc.Log.Information($"[OutOnALimb] 開局費用解析前綴（Addon#{PlayConfirmAddonRowId}）：{prefixes.Length} 行");
+        return prefixes;
+    }
+
     private static string[] BuildFragments()
     {
         var sheet = Svc.Data.GetExcelSheet<Addon>();

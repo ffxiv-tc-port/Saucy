@@ -101,6 +101,24 @@ public class LimbSettings
     /// <summary>一次「開始連續遊玩」最多自動開幾局。到達上限就停下來，需要再按一次才會繼續。</summary>
     public int AutoReplayMaxGames { get; set; } = 5;
 
+    /// <summary>直送模式（不開砍樹畫面、直接送砍樹動作）。預設關；打開後還要在面板按「開始直送」才會動作，每次執行都要手動按。</summary>
+    public bool DirectMode { get; set; }
+
+    /// <summary>直送每刀間隔（毫秒，從收到上一刀的回應起算）。0＝收到回應就送，實際受伺服器約 0.3 秒的節奏限制；上限 3400＝動畫節奏。</summary>
+    public int DirectSwingIntervalMs { get; set; } = 1000;
+
+    /// <summary>直送開局時送給伺服器的力量表區段（0／1／2）。這是送出去的值，不是畫面上停表的結果。</summary>
+    public int DirectZone { get; set; } = 2;
+
+    /// <summary>直送最多翻倍幾次（0～5）；剩餘時間不夠砍下一棵時會提早收工。</summary>
+    public int DirectMaxDoubles { get; set; } = 5;
+
+    /// <summary>一次「開始直送」最多連續玩幾局。</summary>
+    public int DirectMaxGames { get; set; } = 5;
+
+    /// <summary>金碟幣低於這個數就不開下一局（0＝只要夠付這一局）。</summary>
+    public int DirectMgpFloor { get; set; }
+
     /// <summary>是否把機台面板的 AtkValue[0..15] 節流輸出到 log（Information 等級）。
     /// 用來驗證各欄位的意義，平常不需要開。</summary>
     public bool LogBoardDiagnostics { get; set; }

@@ -41,9 +41,17 @@ public unsafe partial class PluginUI
                             "模組不會自己去找機台、不會自己互動、也不會自己開始新的一局。");
 
         ImGui.Dummy(new(0, 4));
-        SaucyTheme.TextMuted("這是伺服器看得見的行為模式：自動出手沒有人類的反應延遲，連續遊玩時尤其明顯。" +
-                             "模組只讀取畫面上本來就顯示給你看的資料（機台面板欄位、指針刻度、樹的量表），" +
-                             "不讀寫遊戲封包、不修改遊戲記憶體，出手方式就是按下畫面上原本就有的按鈕。");
+        if (C.OutOnALimb.DirectMode)
+        {
+            SaucyTheme.TextWarning("直送模式已打開：按下「開始直送」後不開砍樹畫面，直接把砍樹動作送給伺服器，" +
+                                   "刀距與畫面狀態都和手動遊玩不同，伺服器看得出來。");
+        }
+        else
+        {
+            SaucyTheme.TextMuted("這是伺服器看得見的行為模式：自動出手沒有人類的反應延遲，連續遊玩時尤其明顯。" +
+                                 "模組只讀取畫面上本來就顯示給你看的資料（機台面板欄位、指針刻度、樹的量表），" +
+                                 "不讀寫遊戲封包、不修改遊戲記憶體，出手方式就是按下畫面上原本就有的按鈕。");
+        }
 
         if (enabled)
         {
@@ -119,6 +127,7 @@ public unsafe partial class PluginUI
             }
 
             DrawOutOnALimbAutoReplay();
+            DrawOutOnALimbDirect();
 
             ImGui.Dummy(new(0, 4));
             var logDiag = C.OutOnALimb.LogBoardDiagnostics;
@@ -230,6 +239,162 @@ public unsafe partial class PluginUI
 
             ImGui.SameLine();
             SaucyTheme.TextMuted("按下之後才會自己跟機台互動；站到機台旁邊再按。");
+        }
+    }
+
+    /// <summary>直送模式區塊：開關與參數是設定，真正動作的是「開始直送」；停止鈕執行中永遠畫在列上。</summary>
+    private static void DrawOutOnALimbDirect()
+    {
+        ImGui.Dummy(new(0, 6));
+        ImGui.Separator();
+        ImGui.Dummy(new(0, 2));
+
+        var module = global::Saucy.Saucy.ModuleManager.GetModule<global::Saucy.OutOnALimb.OutOnALimbModule>();
+        var running = module?.DirectRunning == true;
+
+        var direct = C.OutOnALimb.DirectMode;
+        using (ImRaii.Disabled(running))
+        {
+            if (ImGui.Checkbox("直送模式（不開砍樹畫面）##LimbDirect", ref direct))
+            {
+                C.OutOnALimb.DirectMode = direct;
+                C.Save();
+            }
+        }
+
+        SaucyTheme.HelpFold("打開後多一組「開始直送」：站在陸行鳥廣場的孤樹無援機台旁按下開始，Saucy 用遊戲自己的互動開局，" +
+                            "之後不開砍樹畫面，直接把每一刀送給伺服器並依回應找最佳位置；樹倒了依設定翻倍，" +
+                            "剩餘時間不夠砍下一棵就提早收工，最後請遊戲結束這一局（只送一次）。\n" +
+                            "預設關；每次都要手動按開始，載入、進區、登入都不會自己開始；" +
+                            "按停止、/saucy stop 或 TCToolbox 急停都會停送並結束這一局，中止時聊天欄會說明原因。\n" +
+                            "執行中暫停介面版的自動停力量表與連續遊玩，開局選單出現時請 YesAlready 不要按。" +
+                            "房屋家具版的機台不支援。伺服器看得出這不是手動遊玩（刀距、沒有開砍樹畫面）。");
+
+        if (!direct)
+        {
+            return;
+        }
+
+        var unavailable = global::Saucy.OutOnALimb.OutOnALimbModule.DirectUnavailableReason;
+        if (unavailable != null)
+        {
+            SaucyTheme.TextError("直送不可用");
+            ImGui.SameLine();
+            SaucyTheme.TextMuted(unavailable);
+        }
+
+        using (ImRaii.Disabled(running))
+        {
+            var seconds = C.OutOnALimb.DirectSwingIntervalMs / 1000f;
+            ImGui.SetNextItemWidth(140f.Scale());
+            if (ImGui.SliderFloat("每刀間隔（秒）##LimbDirectInterval", ref seconds, 0f, 3.4f, "%.2f"))
+            {
+                C.OutOnALimb.DirectSwingIntervalMs = Math.Clamp((int)Math.Round(seconds * 1000f), 0, 3400);
+            }
+            if (ImGui.IsItemDeactivatedAfterEdit())
+            {
+                C.Save();
+            }
+            if (TcUi.Hovered())
+            {
+                TcUi.Tooltip("從收到上一刀的結果起，等這麼久才送下一刀。\n" +
+                             "0＝收到就送，實際仍受伺服器約 0.3 秒一刀的節奏限制；最慢 3.4 秒＝手動看動畫的節奏。\n" +
+                             "每刀超過約 2.5 秒時，60 秒內砍不完 6 棵，會依剩餘時間提早收工。");
+            }
+
+            var zone = C.OutOnALimb.DirectZone;
+            ImGui.SetNextItemWidth(140f.Scale());
+            if (ImGui.SliderInt("力量表區段##LimbDirectZone", ref zone, 0, 2))
+            {
+                C.OutOnALimb.DirectZone = Math.Clamp(zone, 0, 2);
+            }
+            if (ImGui.IsItemDeactivatedAfterEdit())
+            {
+                C.Save();
+            }
+            if (TcUi.Hovered())
+            {
+                TcUi.Tooltip("開局時直接送給伺服器的力量表結果（0／1／2），不是在畫面上停表。\n" +
+                             "DailyRoutines 固定送 2（推測是最窄、最快的那一格）；手動停表的結果也是這個值。");
+            }
+
+            var doubles = C.OutOnALimb.DirectMaxDoubles;
+            ImGui.SetNextItemWidth(140f.Scale());
+            if (ImGui.SliderInt("最多翻倍次數##LimbDirectDoubles", ref doubles, 0, 5))
+            {
+                C.OutOnALimb.DirectMaxDoubles = Math.Clamp(doubles, 0, 5);
+            }
+            if (ImGui.IsItemDeactivatedAfterEdit())
+            {
+                C.Save();
+            }
+            if (TcUi.Hovered())
+            {
+                TcUi.Tooltip("砍倒一棵後最多再挑戰幾棵（5＝最多 6 棵）。翻倍失敗這一局就什麼都拿不到，" +
+                             "所以剩餘時間估起來不夠砍下一棵時會提早收工。");
+            }
+
+            var games = C.OutOnALimb.DirectMaxGames;
+            ImGui.SetNextItemWidth(140f.Scale());
+            if (ImGui.SliderInt("最多連續幾局##LimbDirectGames", ref games, 1, 50))
+            {
+                C.OutOnALimb.DirectMaxGames = Math.Clamp(games, 1, 50);
+            }
+            if (ImGui.IsItemDeactivatedAfterEdit())
+            {
+                C.Save();
+            }
+
+            var floor = C.OutOnALimb.DirectMgpFloor;
+            ImGui.SetNextItemWidth(140f.Scale());
+            if (ImGui.InputInt("金碟幣下限##LimbDirectFloor", ref floor, 1000, 10000))
+            {
+                C.OutOnALimb.DirectMgpFloor = Math.Clamp(floor, 0, 9_999_999);
+            }
+            if (ImGui.IsItemDeactivatedAfterEdit())
+            {
+                C.Save();
+            }
+            if (TcUi.Hovered())
+            {
+                TcUi.Tooltip("持有的金碟幣低於這個數就不開下一局。0＝只要夠付這一局就開。");
+            }
+        }
+
+        if (module == null)
+        {
+            SaucyTheme.TextMuted("模組未載入。");
+            return;
+        }
+
+        ImGui.Dummy(new(0, 2));
+        if (running)
+        {
+            using (ImRaii.PushColor(ImGuiCol.Button, SaucyTheme.TextErrorColor))
+            using (ImRaii.PushColor(ImGuiCol.ButtonHovered, SaucyTheme.TextErrorColor))
+            using (ImRaii.PushColor(ImGuiCol.ButtonActive, SaucyTheme.TextErrorColor))
+            {
+                if (ImGui.Button("■ 停止直送##LimbDirectStop", new(220f.Scale(), 0f)))
+                {
+                    module.RequestStopDirect("使用者按下停止");
+                }
+            }
+
+            ImGui.SameLine();
+            SaucyTheme.TextWarning($"進行中：{module.DirectGamesDone}/{Math.Clamp(C.OutOnALimb.DirectMaxGames, 1, 50)} 局");
+        }
+        else
+        {
+            using (ImRaii.Disabled(unavailable != null))
+            {
+                if (ImGui.Button("開始直送##LimbDirectStart", new(220f.Scale(), 0f)))
+                {
+                    module.StartDirect();
+                }
+            }
+
+            ImGui.SameLine();
+            SaucyTheme.TextMuted("站到陸行鳥廣場的機台旁邊再按；每次都要手動按。");
         }
     }
 

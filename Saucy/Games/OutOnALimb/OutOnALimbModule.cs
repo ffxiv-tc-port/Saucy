@@ -16,6 +16,7 @@ namespace Saucy.OutOnALimb;
 /// 指針位置                       → <c>NumberArrayData[104].IntArray[0]</c>（遊戲自己讀的同一格）
 /// 力量表的三段區間               → <c>MiniGameAimg</c> 的 <c>AtkValue[4]/[5]</c>
 /// 砍伐回饋                       → 系統訊息的四級手感（主）／樹的量表落差（補強）沒有封包 detour、沒有 hook、沒有特徵碼、沒有寫入遊戲記憶體，出手只有「在對的時機按下畫面上本來就有的按鈕」。
+/// 【直送模式例外】預設關、每次要手動按開始：不開砍樹畫面，改呼叫遊戲自己的送出函式逐包砍樹（<c>OutOnALimbModule.Direct.cs</c>）。
 /// 【動作範圍】預設只在機台畫面已經開著時才動作。「連續遊玩」是**明確的選擇加上明確的一次按鈕**：設定要打開、面板上要按下開始、而且跑滿設定的局數就自己停。沒按開始就絕不會自己去碰機台。</summary>
 public unsafe partial class OutOnALimbModule : Module
 {
@@ -222,6 +223,7 @@ public unsafe partial class OutOnALimbModule : Module
         gaugeLooksPerSwing = true;
         ResetRoundState();
         StopAutoReplay("模組啟用");
+        directPhase = DirectPhase.Off;
         LastAction = "等待孤樹無援機台畫面";
     }
 
@@ -233,6 +235,7 @@ public unsafe partial class OutOnALimbModule : Module
         Svc.Chat.ChatMessageUnhandled -= OnChatMessage;
         ResetRoundState();
         StopAutoReplay("模組停用");
+        AbandonDirect("模組停用");
         LastAction = "未啟用";
     }
 
@@ -240,6 +243,12 @@ public unsafe partial class OutOnALimbModule : Module
     /// 而且局數上限一到就自己停——不做任何事件驅動的自動接手。</summary>
     public void StartAutoReplay()
     {
+        if (DirectRunning)
+        {
+            LastAction = "直送進行中，不開始連續遊玩";
+            return;
+        }
+
         AutoReplayGamesDone = 0;
         AutoReplayRunning = true;
         LastAction = $"連續遊玩已開始（上限 {Math.Max(1, Cfg.AutoReplayMaxGames)} 局）";
@@ -308,6 +317,13 @@ public unsafe partial class OutOnALimbModule : Module
     {
         try
         {
+            // 直送執行中整段跳過介面版：停力量表、揮斧、按選單都會讓遊戲自己送帶待回旗標的事件，和直送打架。
+            if (DirectRunning)
+            {
+                RunDirect();
+                return;
+            }
+
             if (!C.IsModuleEnabled(ModuleNames.OutOnALimb) || !Player.Available || !IsScreenReady())
             {
                 return;
