@@ -236,9 +236,10 @@ internal static unsafe class LimbBoard
         return raw is < 0 or > CursorScale ? null : raw;
     }
 
-    /// <summary>把 0–10000 的指針刻度換成使用者看到的 0–100 顯示刻度。</summary>
+    /// <summary>把 0–10000 的指針刻度換成使用者看到的 0–100 顯示刻度。
+    /// 無條件捨去：遊戲揮斧時送給伺服器的位置就是 <c>cursor / 100</c> 的整數除法，四捨五入會在末兩位 ≥50 時記錯一格。</summary>
     internal static int ToDisplayScale(int rawCursor) =>
-        (int)Math.Round(rawCursor * 100.0 / CursorScale);
+        Math.Clamp(rawCursor, 0, CursorScale) / (CursorScale / 100);
 
     /// <summary>把 0–100 的顯示刻度換回 0–10000。</summary>
     internal static int ToRawScale(int displayCursor) =>
