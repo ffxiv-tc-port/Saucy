@@ -32,6 +32,12 @@ internal sealed class LimbDirectGame
     internal const byte YieldSwing = 0x18;
     internal const byte YieldContinue = 0x19;
 
+    /// <summary>伺服器每個 07 只回一次 0x15，直送每局只送一次 07 ⇒ 多出來的 0x15＝遊戲自己又送了 07（選單的「是」）。</summary>
+    internal const string MenuPressedReason = "機台選單的「是」被按了，遊戲又開了一局、多收了一次金碟幣（直送進行中不要按機台選單）";
+
+    /// <summary>同理，多出來的 0x17＝遊戲自己送了停力量表（09）。</summary>
+    internal const string MeterPressedReason = "力量表被按停了，遊戲自己又送了一次停表（直送進行中不要按力量表）";
+
     internal const int ResponseTimeoutMs = 2000;
     internal const int MaxIntervalMs = 3400;
 
@@ -219,14 +225,14 @@ internal sealed class LimbDirectGame
     {
         if (awaiting is not { } expected)
         {
-            return $"沒有在等回應時收到 0x{yieldId:X2}";
+            return UnsolicitedReason(yieldId) ?? $"沒有在等回應時收到 0x{yieldId:X2}";
         }
 
         awaiting = null;
         lastResponseMs = nowMs;
         if (yieldId != expected)
         {
-            return $"等的是 0x{expected:X2}，收到的是 0x{yieldId:X2}";
+            return UnsolicitedReason(yieldId) ?? $"等的是 0x{expected:X2}，收到的是 0x{yieldId:X2}";
         }
 
         var wantCount = ExpectedCount(yieldId);
@@ -316,6 +322,14 @@ internal sealed class LimbDirectGame
         phase = Phase.Chop;
         return null;
     }
+
+    /// <summary>沒在等卻收到的開局／停表回應換成白話原因；其他 yieldId 回 null（照原本的訊息）。</summary>
+    internal static string? UnsolicitedReason(byte yieldId) => yieldId switch
+    {
+        YieldStart => MenuPressedReason,
+        YieldZone => MeterPressedReason,
+        var _ => null
+    };
 
     private LimbDirectStep Send(byte code, int param)
     {

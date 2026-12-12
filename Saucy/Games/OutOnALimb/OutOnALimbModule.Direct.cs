@@ -1,11 +1,15 @@
+using Dalamud.Game.Addon.Lifecycle;
+using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
 using Dalamud.Game.ClientState.Conditions;
 using ECommons.GameHelpers;
 using ECommons.UIHelpers.AddonMasterImplementations;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.UI;
+using FFXIVClientStructs.FFXIV.Component.GUI;
 using Saucy.Framework;
 using Saucy.IPC;
 using System;
+using System.Collections.Generic;
 using System.Text;
 using static ECommons.GenericHelpers;
 namespace Saucy.OutOnALimb;
@@ -15,6 +19,7 @@ namespace Saucy.OutOnALimb;
 /// 契約：只在 framework 執行緒推進；每次執行都要使用者按開始（執行旗標不存檔），載入／進區／登入都不會自己開始；
 /// 執行中整段跳過介面版的自動化（停力量表、砍伐、連續遊玩），開局選單開窗時請 YesAlready 讓開，問不到就不開始。
 /// 任何中止：先停送，再請遊戲結束這一局一次（不重送），聊天欄提示原因，這次執行就停。
+/// 接手一局後藏起開局選單與力量表（<see cref="LimbDirectUiShield"/>）；使用者可能要自己按「取消」的出口都先顯示回來。
 /// </summary>
 public unsafe partial class OutOnALimbModule
 {
@@ -45,6 +50,9 @@ public unsafe partial class OutOnALimbModule
     private const string DirectInteractThrottleKey = "Saucy.OutOnALimb.DirectInteract";
     private const uint MgpItemId = 29;
 
+    /// <summary>每局最多記幾行「機台窗收到介面事件」（同一扇窗同一種事件只記第一次）。</summary>
+    private const int MaxUiEventLinesPerGame = 8;
+
     private DirectPhase directPhase;
     private long directPhaseSinceMs;
     private LimbDirectGame? directGame;
@@ -59,6 +67,8 @@ public unsafe partial class OutOnALimbModule
     private bool directStopAfterEnding;
     private string directEndReason = string.Empty;
     private string? directStopRequest;
+    private readonly HashSet<(string Addon, byte EventType)> directUiEventsLogged = [];
+    private bool directGameReplyLogged;
 
     /// <summary>直送這次執行是否進行中（不寫進設定檔）。</summary>
     public bool DirectRunning => directPhase != DirectPhase.Off;
@@ -145,6 +155,7 @@ public unsafe partial class OutOnALimbModule
             Svc.Log.Information($"[OutOnALimb] 直送因{reason}停止（{(cancel == null ? "已請遊戲結束這一局" : $"沒能請遊戲結束這一局：{cancel}")}）");
         }
 
+        LimbDirectUiShield.Release(restore: true, reason);
         directPhase = DirectPhase.Off;
         directGame = null;
         LimbDirectNative.Shutdown();
@@ -169,6 +180,8 @@ public unsafe partial class OutOnALimbModule
         directEndReason = string.Empty;
         directMenuClaimed = false;
         directMenuClaimFailed = false;
+        directUiEventsLogged.Clear();
+        directGameReplyLogged = false;
         SetDirectPhase(DirectPhase.Approach);
     }
 
@@ -218,10 +231,12 @@ public unsafe partial class OutOnALimbModule
                 // 結束後場景變 0xFFFF；結算視窗若讓事件條件多留一下，開下一局前的等待會再等它清掉。
                 if (!LimbDirectNative.IsPlayScene())
                 {
+                    LimbDirectUiShield.Release(restore: false, "機台事件已結束");
                     SetDirectPhase(DirectPhase.Cooldown);
                 }
                 else if (elapsed > DirectEndingTimeoutMs)
                 {
+                    LimbDirectUiShield.Release(restore: true, "機台事件沒有結束");
                     NotifyDirect($"機台事件 {DirectEndingTimeoutMs / 1000} 秒內沒有結束，請按機台選單的「取消」。");
                     LogDirectGame(now);
                     FinishDirectRun("機台事件沒有結束", notify: false);
@@ -236,6 +251,8 @@ public unsafe partial class OutOnALimbModule
 
                 break;
         }
+
+        LimbDirectUiShield.Enforce();
     }
 
     private void RunDirectApproach(long now, long elapsed)
@@ -343,6 +360,7 @@ public unsafe partial class OutOnALimbModule
         directMgpBefore = mgp;
         LimbDirectNative.ClearResponses();
         directGame = new(Cfg.DirectSwingIntervalMs, Cfg.DirectZone, Cfg.DirectMaxDoubles, Cfg.Step);
+        LimbDirectUiShield.Engage(&menu->AtkUnitBase);
         SetDirectPhase(DirectPhase.Playing);
         LastAction = $"直送：第 {DirectGamesDone + 1}/{DirectGameCap} 局開始（費用 {directFee}）";
     }
@@ -366,6 +384,12 @@ public unsafe partial class OutOnALimbModule
         {
             BeginDirectEnding("砍樹畫面被打開了（有人按了選單的開始）", aborted: true);
             return;
+        }
+
+        if (!directGameReplyLogged && LimbDirectNative.IsGameAwaitingReply())
+        {
+            directGameReplyLogged = true;
+            Svc.Log.Information($"[OutOnALimb] 直送第 {DirectGamesDone + 1} 局：遊戲自己送出了一包、正在等回應（直送不會這樣送；機台選單或力量表被按了）");
         }
 
         while (LimbDirectNative.TryDequeue(out var response, out var lost))
@@ -413,6 +437,7 @@ public unsafe partial class OutOnALimbModule
                 if (step.Code == LimbDirectGame.CodeStart)
                 {
                     directPlayStartMs = now;
+                    Svc.Log.Information($"[OutOnALimb] 直送第 {DirectGamesDone + 1} 局：已送出開局，等伺服器回應");
                 }
 
                 return;
@@ -430,6 +455,11 @@ public unsafe partial class OutOnALimbModule
 
         var cancel = LimbDirectNative.TryCancel();
         LimbDirectNative.ClearResponses();
+        if (cancel != null)
+        {
+            LimbDirectUiShield.Release(restore: true, "沒能請遊戲結束這一局");
+        }
+
         SetDirectPhase(DirectPhase.Ending);
 
         if (!aborted)
@@ -470,6 +500,7 @@ public unsafe partial class OutOnALimbModule
 
     private void FinishDirectRun(string reason, bool notify = true)
     {
+        LimbDirectUiShield.Release(restore: true, reason);
         directPhase = DirectPhase.Off;
         directGame = null;
         LimbDirectNative.StopCapture();
@@ -559,6 +590,45 @@ public unsafe partial class OutOnALimbModule
         else
         {
             directMenuClaimFailed = true;
+        }
+    }
+
+    private void RegisterDirectUiDiag()
+    {
+        Svc.AddonLifecycle.RegisterListener(AddonEvent.PreReceiveEvent, SelectStringHelper.SelectStringAddonName, OnDirectUiEvent);
+        Svc.AddonLifecycle.RegisterListener(AddonEvent.PreReceiveEvent, LimbBoard.AimgAddon, OnDirectUiEvent);
+    }
+
+    private void UnregisterDirectUiDiag() => Svc.AddonLifecycle.UnregisterListener(OnDirectUiEvent);
+
+    /// <summary>只讀診斷：直送接手中，機台的開局選單或力量表收到介面事件（滑鼠、鍵盤、手把）就記一行。不擋、不改參數。</summary>
+    private void OnDirectUiEvent(AddonEvent type, AddonArgs args)
+    {
+        try
+        {
+            if (directPhase is not (DirectPhase.AwaitMenu or DirectPhase.Playing or DirectPhase.Ending) ||
+                args is not AddonReceiveEventArgs received)
+            {
+                return;
+            }
+
+            var address = args.Addon.Address;
+            var name = args.AddonName;
+            var label = LimbDirectUiShield.ShieldedLabel(name, address) ??
+                        (directPhase == DirectPhase.AwaitMenu && address != nint.Zero ? $"{name}（藏起來之前）" : null);
+            if (label == null || directUiEventsLogged.Count >= MaxUiEventLinesPerGame ||
+                !directUiEventsLogged.Add((name, received.AtkEventType)))
+            {
+                return;
+            }
+
+            var visible = ((AtkUnitBase*)address)->IsVisible;
+            Svc.Log.Information($"[OutOnALimb] 直送第 {DirectGamesDone + 1} 局：{label}收到介面事件 {(AtkEventType)received.AtkEventType}" +
+                                $"（參數 {received.EventParam}、窗{(visible ? "顯示中" : "藏著")}、階段 {directPhase}）");
+        }
+        catch (Exception ex)
+        {
+            Svc.Log.Verbose(ex, "[OutOnALimb] direct UI event diag failed");
         }
     }
 

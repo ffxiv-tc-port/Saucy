@@ -218,6 +218,7 @@ public unsafe partial class OutOnALimbModule : Module
     {
         SubscribeUpdate(OnUpdate);
         RegisterYieldListeners();
+        RegisterDirectUiDiag();
         Svc.Chat.ChatMessageHandled += OnChatMessage;
         Svc.Chat.ChatMessageUnhandled += OnChatMessage;
         gaugeLooksPerSwing = true;
@@ -231,6 +232,7 @@ public unsafe partial class OutOnALimbModule : Module
     {
         UnsubscribeUpdate();
         UnregisterYieldListeners();
+        UnregisterDirectUiDiag();
         Svc.Chat.ChatMessageHandled -= OnChatMessage;
         Svc.Chat.ChatMessageUnhandled -= OnChatMessage;
         ResetRoundState();

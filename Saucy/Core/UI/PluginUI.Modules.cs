@@ -268,6 +268,8 @@ public unsafe partial class PluginUI
                             "預設關；每次都要手動按開始，載入、進區、登入都不會自己開始；" +
                             "按停止、/saucy stop 或 TCToolbox 急停都會停送並結束這一局，中止時聊天欄會說明原因。\n" +
                             "執行中暫停介面版的自動停力量表與連續遊玩，開局選單出現時請 YesAlready 不要按。" +
+                            "直送進行中不要按機台選單：接手後開局選單與力量表會先藏起來，結束或中止時再顯示；" +
+                            "按到「是」遊戲會再開一局、多收一次金碟幣，直送會中止。" +
                             "房屋家具版的機台不支援。伺服器看得出這不是手動遊玩（刀距、沒有開砍樹畫面）。");
 
         if (!direct)
@@ -391,6 +393,11 @@ public unsafe partial class PluginUI
                 {
                     module.StartDirect();
                 }
+            }
+
+            if (TcUi.Hovered())
+            {
+                TcUi.Tooltip("直送進行中不要按機台選單或力量表：按到「是」遊戲會再開一局、多收一次金碟幣，直送會中止。");
             }
 
             ImGui.SameLine();

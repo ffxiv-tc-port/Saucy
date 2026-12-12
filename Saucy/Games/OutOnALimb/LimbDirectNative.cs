@@ -262,6 +262,21 @@ internal static unsafe class LimbDirectNative
         }
     }
 
+    /// <summary>遊戲自己有一包在等回應（直送從不設這個旗標，所以成立＝有人按了選單或力量表）。只讀，只在 framework 執行緒呼叫。</summary>
+    internal static bool IsGameAwaitingReply()
+    {
+        try
+        {
+            var handler = GetHandler();
+            return handler != null && handler->Info.EventId.Id == MachineEventId && handler->Scene == PlayScene &&
+                   (*((byte*)handler + HandlerFlagsOffset) & 1) != 0;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>送一包 yield。<paramref name="param"/> &lt; 0＝不帶參數。回 null＝已送出；否則是沒送的原因。只在 framework 執行緒呼叫。</summary>
     internal static string? TrySend(byte code, int param)
     {
