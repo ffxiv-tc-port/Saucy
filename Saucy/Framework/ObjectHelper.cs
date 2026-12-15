@@ -144,9 +144,6 @@ public static unsafe class ObjectHelper
         return Vnavmesh.TryMoveTo(obj.Position, false, closeRange);
     }
 
-    public static bool HasArrivedAt(IGameObject obj, float closeRange = Vnavmesh.NpcCloseRange) =>
-        Vnavmesh.TickArrival(obj.Position, closeRange);
-
     public static bool TryInteractWithBaseId(
         uint baseId,
         float interactRange = Vnavmesh.NpcCloseRange,

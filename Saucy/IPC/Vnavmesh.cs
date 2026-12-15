@@ -32,6 +32,9 @@ internal static class Vnavmesh
     [EzIPC("Path.Stop")]
     private static Action PathStopRpc = null!;
 
+    [EzIPC("Nav.PathfindCancelAll")]
+    private static Action NavPathfindCancelAllRpc = null!;
+
     [EzIPC("SimpleMove.PathfindAndMoveTo")]
     private static Func<Vector3, bool, bool> SimpleMovePathfindAndMoveToRpc = null!;
 
@@ -84,12 +87,50 @@ internal static class Vnavmesh
 
     public static bool IsMoving() => IsPathRunning() || IsPathfindInProgress();
 
+    /// <summary>停下移動：先取消還在算的尋路（只送 <c>Path.Stop</c> 的話，算完 vnavmesh 照樣開走），再停路徑。</summary>
     public static void StopPath()
     {
         if (IsInstalled)
         {
+            NavPathfindCancelAllRpc.TryInvoke();
             PathStopRpc();
         }
+    }
+
+    /// <summary>停呼叫端確定是自己送的路徑：已經在走（尋路算完）就只送 <c>Path.Stop</c>，
+    /// 不連帶作廢別人排隊中的尋路；還在算路時才全域取消（vnavmesh 沒有逐筆取消）。</summary>
+    public static void StopOwnPath()
+    {
+        if (!IsInstalled)
+        {
+            return;
+        }
+
+        if (!IsPathRunning() && IsPathfindInProgress())
+        {
+            NavPathfindCancelAllRpc.TryInvoke();
+        }
+
+        PathStopRpc();
+    }
+
+    /// <summary>收回 <paramref name="ownsPath"/> 標記為自己送的路徑：清掉標記，還在走才停；別人的路徑不碰。</summary>
+    /// <returns>這次真的停了一條還在走的路徑。</returns>
+    public static bool ReleaseOwnPath(ref bool ownsPath)
+    {
+        if (!ownsPath)
+        {
+            return false;
+        }
+
+        ownsPath = false;
+        if (!IsMoving())
+        {
+            return false;
+        }
+
+        StopOwnPath();
+        return true;
     }
 
     public static Vector3? TryGetPointOnFloor(Vector3 position, bool allowUnlandable = false, float halfExtentXz = 3f) =>
@@ -127,11 +168,26 @@ internal static class Vnavmesh
         return IsMoving() || (closeRange > 0f && IsWithinHorizontalRange(destination, closeRange));
     }
 
-    public static bool TickArrival(Vector3 destination, float closeRange)
+    /// <summary>到達就停下 vnavmesh 目前在走的任何路徑（不分是誰送的，含全域取消算路）。
+    /// 只給 GATE 場內的小遊戲用：那裡的移動整段由 Saucy 掌控；其他地方一律用 <see cref="TickOwnArrival"/>。</summary>
+    public static bool TickArrivalStoppingAnyPath(Vector3 destination, float closeRange)
     {
         if (IsWithinHorizontalRange(destination, closeRange) && IsMoving())
         {
             StopPath();
+        }
+
+        return IsWithinHorizontalRange(destination, closeRange) && !IsMoving();
+    }
+
+    /// <summary>同 <see cref="TickArrivalStoppingAnyPath"/>，但到達時只停 <paramref name="ownsPath"/> 標記為自己的路徑（停了就清掉）；
+    /// 別人的路徑不碰，等它停了才回報到達。</summary>
+    public static bool TickOwnArrival(Vector3 destination, float closeRange, ref bool ownsPath)
+    {
+        if (ownsPath && IsWithinHorizontalRange(destination, closeRange) && IsMoving())
+        {
+            ownsPath = false;
+            StopOwnPath();
         }
 
         return IsWithinHorizontalRange(destination, closeRange) && !IsMoving();
