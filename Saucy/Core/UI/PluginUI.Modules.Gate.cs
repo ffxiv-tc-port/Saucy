@@ -147,10 +147,7 @@ public unsafe partial class PluginUI
         {
             C.GoldSaucerGates.AirForceBombCircleRadius = bombRadius;
         }
-        if (ImGui.IsItemDeactivatedAfterEdit())
-        {
-            C.Save();
-        }
+        ImGuiLayout.SaveConfigWhenEditEnds();
         if (TcUi.Hovered())
         {
             TcUi.Tooltip("炸彈周圍不開槍的範圍（紅圈）。太常打到炸彈就調大，目標一直因為炸彈跳過不打就調小。\n以 20 米遠為準，越近畫面上越大。");
@@ -162,10 +159,7 @@ public unsafe partial class PluginUI
         {
             C.GoldSaucerGates.AirForceTargetCircleRadius = targetRadius;
         }
-        if (ImGui.IsItemDeactivatedAfterEdit())
-        {
-            C.Save();
-        }
+        ImGuiLayout.SaveConfigWhenEditEnds();
         if (TcUi.Hovered())
         {
             TcUi.Tooltip("目標本身被當成多大（綠圈）：炸彈靠近時改瞄這個圈離炸彈最遠的邊。\n調大比較敢瞄邊緣、調小比較常整個跳過。以 20 米遠為準。");
@@ -177,10 +171,7 @@ public unsafe partial class PluginUI
         {
             C.GoldSaucerGates.AirForceSamePointShotIntervalMs = samePointMs;
         }
-        if (ImGui.IsItemDeactivatedAfterEdit())
-        {
-            C.Save();
-        }
+        ImGuiLayout.SaveConfigWhenEditEnds();
         if (TcUi.Hovered())
         {
             TcUi.Tooltip("槍的射速有限：瞄點跟剛開過槍的位置相距 40 像素內、又還沒過這麼久，就先打別的目標。\n" +
@@ -261,10 +252,7 @@ public unsafe partial class PluginUI
                 {
                     C.GoldSaucerGates.LeapOfFaithQuickExitDelaySeconds = delay;
                 }
-                if (ImGui.IsItemDeactivatedAfterEdit())
-                {
-                    C.Save();
-                }
+                ImGuiLayout.SaveConfigWhenEditEnds();
 
                 SaucyTheme.TextMuted("從入場、角色出現後開始算；等待期間自動移動＋跳躍會停手。");
                 SaucyTheme.TextMuted("等待期間自己移動或 /saucy stop 就取消這一場的退出。");
@@ -401,10 +389,7 @@ public unsafe partial class PluginUI
         {
             C.GoldSaucerGates.CliffhangerBombBlastRadiusGuess = blastRadius;
         }
-        if (ImGui.IsItemDeactivatedAfterEdit())
-        {
-            C.Save();
-        }
+        ImGuiLayout.SaveConfigWhenEditEnds();
         if (TcUi.Hovered())
         {
             TcUi.Tooltip("實際爆炸範圍未知，這只是畫面上紅色圓圈的猜測值，可依實際遊玩觀察調整。");
@@ -415,10 +400,7 @@ public unsafe partial class PluginUI
         {
             C.GoldSaucerGates.CliffhangerBombDisplaySeconds = bombDisplaySeconds;
         }
-        if (ImGui.IsItemDeactivatedAfterEdit())
-        {
-            C.Save();
-        }
+        ImGuiLayout.SaveConfigWhenEditEnds();
         if (TcUi.Hovered())
         {
             TcUi.Tooltip("炸彈出現後標記/範圍圈只顯示這麼久就自動消失（閃避邏輯本身不受影響，一直到炸彈消失都會避開）。");

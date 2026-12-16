@@ -82,10 +82,7 @@ public unsafe partial class PluginUI
             {
                 C.MiniCactpotClickIntervalMs = clickInterval;
             }
-            if (ImGui.IsItemDeactivatedAfterEdit())
-            {
-                C.Save();
-            }
+            ImGuiLayout.SaveConfigWhenEditEnds();
             if (TcUi.Hovered())
             {
                 TcUi.Tooltip("每次翻格／選線之間至少間隔這麼久。\n" +
@@ -100,10 +97,7 @@ public unsafe partial class PluginUI
             {
                 C.MiniCactpotCloseDelayMs = closeDelay;
             }
-            if (ImGui.IsItemDeactivatedAfterEdit())
-            {
-                C.Save();
-            }
+            ImGuiLayout.SaveConfigWhenEditEnds();
             if (TcUi.Hovered())
             {
                 TcUi.Tooltip("全部翻開後等這麼久再領獎關窗，讓開獎動畫與派彩數字跑完——" +
@@ -137,10 +131,7 @@ public unsafe partial class PluginUI
                 {
                     C.MiniCactpotJackpotThresholdMgp = threshold;
                 }
-                if (ImGui.IsItemDeactivatedAfterEdit())
-                {
-                    C.Save();
-                }
+                ImGuiLayout.SaveConfigWhenEditEnds();
                 if (TcUi.Hovered())
                 {
                     TcUi.Tooltip("派彩達到這個數字才提醒。\n" +

@@ -77,10 +77,7 @@ public unsafe partial class PluginUI
             {
                 C.OutOnALimb.Tolerance = Math.Clamp(tolerance, 1, 4);
             }
-            if (ImGui.IsItemDeactivatedAfterEdit())
-            {
-                C.Save();
-            }
+            ImGuiLayout.SaveConfigWhenEditEnds();
 
             var requiredFps = RequiredFramerate(C.OutOnALimb.Difficulty, C.OutOnALimb.Tolerance);
             var currentFps = (int)ImGui.GetIO().Framerate;
@@ -120,10 +117,7 @@ public unsafe partial class PluginUI
                 {
                     C.OutOnALimb.StopAtSecondsRemaining = Math.Clamp(stopAt, 0, 60);
                 }
-                if (ImGui.IsItemDeactivatedAfterEdit())
-                {
-                    C.Save();
-                }
+                ImGuiLayout.SaveConfigWhenEditEnds();
             }
 
             DrawOutOnALimbAutoReplay();
@@ -199,10 +193,7 @@ public unsafe partial class PluginUI
         {
             C.OutOnALimb.AutoReplayMaxGames = Math.Clamp(maxGames, 1, 20);
         }
-        if (ImGui.IsItemDeactivatedAfterEdit())
-        {
-            C.Save();
-        }
+        ImGuiLayout.SaveConfigWhenEditEnds();
         if (TcUi.Hovered())
         {
             TcUi.Tooltip("到達這個局數就自己停下來，要再跑得重新按一次「開始連續遊玩」。");
@@ -443,10 +434,7 @@ public unsafe partial class PluginUI
             {
                 C.SellCardsKeepAtLeast = Math.Clamp(keep, 0, Configuration.SellCardsMaxKeepAtLeast);
             }
-            if (ImGui.IsItemDeactivatedAfterEdit())
-            {
-                C.Save();
-            }
+            ImGuiLayout.SaveConfigWhenEditEnds();
             if (TcUi.Hovered())
             {
                 TcUi.Tooltip("保底值：只有持有數超過這個張數的卡才會被列為「可賣」，\n" +

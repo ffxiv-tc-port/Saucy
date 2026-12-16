@@ -9,6 +9,15 @@ namespace Saucy;
 
 internal static class ImGuiLayout
 {
+    /// <summary>上一個輸入元件編輯結束（放開滑桿、離開輸入框）那一幀才存設定：拖動中不每幀寫檔。</summary>
+    public static void SaveConfigWhenEditEnds()
+    {
+        if (ImGui.IsItemDeactivatedAfterEdit())
+        {
+            C.Save();
+        }
+    }
+
     public static void DrawCollapsingSection(string title, ImGuiTreeNodeFlags flags, Action body)
     {
         if (!ImGui.CollapsingHeader(title, flags))

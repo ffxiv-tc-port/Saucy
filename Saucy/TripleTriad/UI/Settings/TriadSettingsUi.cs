@@ -134,10 +134,7 @@ internal static class TriadSettingsUi
             C.DeckOptimizerMaxThreads = Configuration.ClampDeckOptimizerMaxThreads(threads);
         }
 
-        if (ImGui.IsItemDeactivatedAfterEdit())
-        {
-            C.Save();
-        }
+        ImGuiLayout.SaveConfigWhenEditEnds();
 
         if (ImGui.IsItemHovered())
         {
@@ -162,10 +159,7 @@ internal static class TriadSettingsUi
             C.DeckOptimizerTimeoutMinutes = Math.Clamp(timeout, 1, 15);
         }
 
-        if (ImGui.IsItemDeactivatedAfterEdit())
-        {
-            C.Save();
-        }
+        ImGuiLayout.SaveConfigWhenEditEnds();
 
         ImGui.SameLine();
         ImGuiComponents.HelpMarker(
