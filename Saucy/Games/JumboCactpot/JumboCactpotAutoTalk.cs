@@ -80,13 +80,6 @@ internal static unsafe class JumboCactpotAutoTalk
     private const long ArrivalCheckIntervalMs = 200;
     private const long ArrivalErrorBackoffMs = 30_000;
 
-    private static readonly ConditionFlag[] ArrivalBusyFlags =
-    [
-        ConditionFlag.Occupied, ConditionFlag.Occupied30, ConditionFlag.OccupiedInEvent, ConditionFlag.OccupiedInQuestEvent,
-        ConditionFlag.Occupied33, ConditionFlag.OccupiedInCutSceneEvent, ConditionFlag.Occupied38, ConditionFlag.Occupied39,
-        ConditionFlag.OccupiedSummoningBell, ConditionFlag.WatchingCutscene, ConditionFlag.WatchingCutscene78, ConditionFlag.InCombat
-    ];
-
     private static readonly MiniCactpotArrivalPolicy Arrival = new();
     private static Session? session;
     private static string? joinOptionText;
@@ -394,18 +387,9 @@ internal static unsafe class JumboCactpotAutoTalk
         GoldSaucerNavigator.IsActive || MiniCactpotAutoPlay.IsActive || GateScheduleAutomation.IsCoordinatorRunActive ||
         GateScheduleAutomation.IsReturningAfterGate || TriadMapNavigation.IsNavigationActive;
 
-    private static bool IsArrivalBusy()
-    {
-        foreach (var flag in ArrivalBusyFlags)
-        {
-            if (Svc.Condition[flag])
-            {
-                return true;
-            }
-        }
-
-        return TalkHelper.IsVisible() || SelectYesnoHelper.IsVisible() || SelectStringHelper.IsNpcListMenuVisible() || IsInputVisible();
-    }
+    private static bool IsArrivalBusy() =>
+        MiniCactpotAutoPlay.InArrivalBusyCondition() || TalkHelper.IsVisible() || SelectYesnoHelper.IsVisible() ||
+        SelectStringHelper.IsNpcListMenuVisible() || IsInputVisible();
 
     /// <summary>角色還在被帶著走、你按著移動鍵，或現在不能互動：都還不算站定。</summary>
     private static bool IsArrivalMoving() =>

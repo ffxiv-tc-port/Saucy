@@ -236,7 +236,8 @@ internal static unsafe class MiniCactpotAutoPlay
         Svc.Chat.Print("[Saucy] " + "Mini Cactpot: you are standing next to the broker, so Saucy is talking to them. Move to cancel.".Loc());
     }
 
-    private static bool IsArrivalBusy()
+    /// <summary>站定接手時算「忙」的狀態旗標（對話、事件、過場、傳喚鈴、戰鬥）；仙人仙彩共用同一組。</summary>
+    internal static bool InArrivalBusyCondition()
     {
         foreach (var flag in ArrivalBusyFlags)
         {
@@ -246,9 +247,12 @@ internal static unsafe class MiniCactpotAutoPlay
             }
         }
 
-        return TalkHelper.IsVisible() || SelectYesnoHelper.IsVisible() || SelectStringHelper.IsNpcListMenuVisible() ||
-               IsLotteryDailyVisible();
+        return false;
     }
+
+    private static bool IsArrivalBusy() =>
+        InArrivalBusyCondition() || TalkHelper.IsVisible() || SelectYesnoHelper.IsVisible() || SelectStringHelper.IsNpcListMenuVisible() ||
+        IsLotteryDailyVisible();
 
     /// <summary>角色還在被帶著走、你按著移動鍵，或現在不能互動：都還不算站定。</summary>
     private static bool IsArrivalMoving() =>
