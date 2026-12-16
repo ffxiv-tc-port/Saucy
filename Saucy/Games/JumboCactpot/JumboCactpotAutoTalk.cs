@@ -619,19 +619,7 @@ internal static unsafe class JumboCactpotAutoTalk
         s.NavOwned = Vnavmesh.TryMoveTo(brokerPosition, false, ApproachRange);
     }
 
-    private static void StopOwnApproach(Session s)
-    {
-        if (!s.NavOwned)
-        {
-            return;
-        }
-
-        s.NavOwned = false;
-        if (Vnavmesh.IsMoving())
-        {
-            Vnavmesh.StopOwnPath();
-        }
-    }
+    private static void StopOwnApproach(Session s) => Vnavmesh.ReleaseOwnPath(ref s.NavOwned);
 
     /// <summary>發放員的「要做什麼？」選單：只在 Saucy 認領過的那一扇上選「參加」，一趟只選一次。回傳選單是否可見。</summary>
     private static bool TickMenu(Session s, bool targetingBroker, DateTime now)
