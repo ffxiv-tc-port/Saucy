@@ -1,9 +1,6 @@
 using Lumina.Excel;
-using Lumina.Text.Payloads;
-using Lumina.Text.ReadOnly;
 using Saucy.Framework;
 using System.Collections.Generic;
-using System.Text;
 using System.Text.RegularExpressions;
 using GoldSaucerTalk = Lumina.Excel.Sheets.GoldSaucerTalk;
 using LuminaAddon = Lumina.Excel.Sheets.Addon;
@@ -61,7 +58,7 @@ internal sealed class JumboCactpotTexts
 
         claimContinue = sheet?.GetRowOrDefault(ClaimContinueRow) is { } yesno ? GameTextTemplate.Build(yesno.Unknown0) : null;
         buyAgain = sheet?.GetRowOrDefault(BuyAgainRow) is { } again ? GameTextTemplate.Build(again.Unknown0) : null;
-        purchaseConfirm = addon?.GetRowOrDefault(PurchaseConfirmAddonRow) is { } confirm ? BuildPurchaseTemplate(confirm.Text) : null;
+        purchaseConfirm = addon?.GetRowOrDefault(PurchaseConfirmAddonRow) is { } confirm ? GameTextTemplate.Build(confirm.Text, NumberGroup) : null;
         rewardListClose = addon?.GetRowOrDefault(RewardListCloseAddonRow) is { } close ? GameTextTemplate.Normalize(close.Text.ExtractText()) : string.Empty;
     }
 
@@ -128,52 +125,6 @@ internal sealed class JumboCactpotTexts
     }
 
     private const string NumberGroup = "number";
-
-    /// <summary>同 <see cref="GameTextTemplate.Build"/>，另外接受補零的號碼巨集（Digit，購買確認框的 NNNN 號），擷取成 <see cref="NumberGroup"/>；
-    /// 其他巨集、或 Digit 不只一個（分不出哪個是號碼）時照樣不建。</summary>
-    private static Regex? BuildPurchaseTemplate(ReadOnlySeString row)
-    {
-        var pattern = new StringBuilder(@"\A");
-        var hasFixedText = false;
-        var hasNumber = false;
-        foreach (var payload in row)
-        {
-            if (payload.Type == ReadOnlySePayloadType.Text)
-            {
-                var literal = GameTextTemplate.Normalize(Encoding.UTF8.GetString(payload.Body.Span));
-                if (literal.Length > 0)
-                {
-                    pattern.Append(Regex.Escape(literal));
-                    hasFixedText = true;
-                }
-
-                continue;
-            }
-
-            if (payload.Type != ReadOnlySePayloadType.Macro)
-            {
-                return null;
-            }
-
-            switch (payload.MacroCode)
-            {
-                case MacroCode.NewLine:
-                    break;
-                case MacroCode.Num:
-                case MacroCode.Kilo:
-                    pattern.Append("[0-9,]+");
-                    break;
-                case MacroCode.Digit when !hasNumber:
-                    hasNumber = true;
-                    pattern.Append("(?<").Append(NumberGroup).Append(">[0-9]+)");
-                    break;
-                default:
-                    return null;
-            }
-        }
-
-        return hasFixedText && hasNumber ? new Regex(pattern.Append(@"\z").ToString(), RegexOptions.CultureInvariant) : null;
-    }
 
     public static string LabelOf(uint row)
     {
