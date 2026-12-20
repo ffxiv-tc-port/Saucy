@@ -29,6 +29,7 @@ internal static unsafe class TriadBoardAutomation
             TriadRun.ResetForNewMatch();
             TriadCardFarmSession.ResetDropVerification();
             TriadRewardDropTracker.SnapshotAtMatchStart();
+            TriadManualDragYield.ResetForNewMatch();
         }
 
         uiReaderGame.SyncCurrentFromAddon((nint)triadAddon);
@@ -37,11 +38,15 @@ internal static unsafe class TriadBoardAutomation
         var turnState = (byte)triadAddon->TurnState;
         TriadRun.UpdateGame(state);
 
-        var canPlace = state != null &&
-                       TriadTurnState.CanBlueAct(turnState, state.isPlayerTurn) &&
-                       !(TriadTurnState.IsBoardPickPhase(turnState) && state.turnBannerVisible);
+        var blueCanAct = state != null && TriadTurnState.CanBlueAct(turnState, state.isPlayerTurn);
+        var canPlace = blueCanAct &&
+                       !(TriadTurnState.IsBoardPickPhase(turnState) && state!.turnBannerVisible);
+
+        // 每幀都要跑（不只輪到我方時），拖曳前的盤面快照才是最新的；PlaceCard 是棋盤唯一的出牌路徑。
+        var holdForManualDrag = TriadManualDragYield.ShouldHold(triadAddon, blueCanAct);
 
         if (canPlace &&
+            !holdForManualDrag &&
             TriadRun.hasMove &&
             TriadRun.IsMoveReadyForPlacement() &&
             TriadRun.moveCardIdx >= 0 &&
