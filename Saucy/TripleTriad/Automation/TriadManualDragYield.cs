@@ -96,7 +96,7 @@ internal static unsafe class TriadManualDragYield
         return true;
     }
 
-    /// <summary>棋盤 9 格＋藍方 5 張手牌的「有卡」位元；只拿來比前後是否相同。</summary>
+    /// <summary>棋盤 9 格（第 0～8 位）＋藍方 5 張手牌（第 9～13 位，<see cref="DragYieldGate.BlueHandMask"/>）的「有卡」位元。</summary>
     private static int ReadOccupancy(AddonTripleTriad* addon)
     {
         var bits = 0;
@@ -141,9 +141,13 @@ internal sealed class DragYieldGate
     // 出了牌卻一直沒換回合（伺服器拒收之類）就不再等；不會因此重送，要重算出新步才會出牌。
     internal const long WaitTurnPassMaxMs = 15000;
 
+    // 佈局同 TriadManualDragYield.ReadOccupancy：第 0～8 位棋盤、第 9～13 位藍方手牌。
+    internal const int BlueHandMask = 0b11111 << 9;
+
     private Phase phase;
     private int occupancyBeforeDrag = -1;
     private long phaseSinceMs;
+    private bool releasedOnBlueTurn;
 
     internal void Reset()
     {
@@ -171,10 +175,13 @@ internal sealed class DragYieldGate
             case Phase.Dragging:
                 phase = Phase.Settling;
                 phaseSinceMs = nowMs;
+                releasedOnBlueTurn = blueCanAct;
                 return Outcome.Hold;
 
             case Phase.Settling:
-                if (occupancyBeforeDrag >= 0 && occupancy != occupancyBeforeDrag)
+                // 拖曳訊號是全域的（快捷列、背包也算）；不是我方回合放開的，棋盤變了只會是對手出牌，只認藍方手牌少了。
+                var watched = releasedOnBlueTurn ? ~0 : BlueHandMask;
+                if (occupancyBeforeDrag >= 0 && ((occupancy ^ occupancyBeforeDrag) & watched) != 0)
                 {
                     phase = Phase.WaitTurnPass;
                     phaseSinceMs = nowMs;
