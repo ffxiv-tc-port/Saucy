@@ -148,6 +148,8 @@ internal sealed class DragYieldGate
     private int occupancyBeforeDrag = -1;
     private long phaseSinceMs;
     private bool releasedOnBlueTurn;
+    private bool blueAtDragStart;
+    private int boardWhileDragging;
 
     internal void Reset()
     {
@@ -159,11 +161,14 @@ internal sealed class DragYieldGate
     {
         if (dragging)
         {
+            // 拖曳中使用者不可能放下卡，這段期間棋盤的變化只會是對手出牌。
+            boardWhileDragging = occupancy;
             if (phase == Phase.Dragging)
             {
                 return Outcome.Hold;
             }
 
+            blueAtDragStart = blueCanAct;
             phase = Phase.Dragging;
             phaseSinceMs = nowMs;
             return Outcome.DragStarted;
@@ -180,8 +185,12 @@ internal sealed class DragYieldGate
 
             case Phase.Settling:
                 // 拖曳訊號是全域的（快捷列、背包也算）；不是我方回合放開的，棋盤變了只會是對手出牌，只認藍方手牌少了。
+                // 開始拖時不是我方回合，拖曳中對手可能已出牌：棋盤改跟拖曳最後一幀比，手牌照舊跟拖曳前比。
                 var watched = releasedOnBlueTurn ? ~0 : BlueHandMask;
-                if (occupancyBeforeDrag >= 0 && ((occupancy ^ occupancyBeforeDrag) & watched) != 0)
+                var baseline = releasedOnBlueTurn && !blueAtDragStart
+                    ? (occupancyBeforeDrag & BlueHandMask) | (boardWhileDragging & ~BlueHandMask)
+                    : occupancyBeforeDrag;
+                if (occupancyBeforeDrag >= 0 && ((occupancy ^ baseline) & watched) != 0)
                 {
                     phase = Phase.WaitTurnPass;
                     phaseSinceMs = nowMs;
