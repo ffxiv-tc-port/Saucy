@@ -168,6 +168,13 @@ internal sealed class DragYieldGate
                 return Outcome.Hold;
             }
 
+            // 放開後等待中又拿起：等待期間的變化（對手出牌）不算使用者出牌，基準換成這次拿起前的盤面。
+            // 刻意不含 WaitTurnPass：已判定出了牌，要沿用舊基準繼續擋到換回合。
+            if (phase == Phase.Settling)
+            {
+                occupancyBeforeDrag = occupancy;
+            }
+
             blueAtDragStart = blueCanAct;
             phase = Phase.Dragging;
             phaseSinceMs = nowMs;
