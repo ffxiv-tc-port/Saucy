@@ -80,4 +80,4 @@
 - 建議：[vnavmesh](https://github.com/ffxiv-tc-port/vnavmesh)（自動走路；沒裝時改在地圖標示目的地）
 - 選用：[Lifestream](https://github.com/ffxiv-tc-port/Lifestream)（城內乙太之晶）、[Questionable](https://github.com/ffxiv-tc-port/Questionable)（幻卡解鎖任務、友好部族日常任務）、[YesAlready](https://github.com/ffxiv-tc-port/YesAlready)（仙人微彩購票確認）、[BossModReborn](https://github.com/ffxiv-tc-port/BossmodReborn)（必中一閃快刀斬魔場內走位）、[TataruPraise](https://github.com/ffxiv-tc-port/TataruPraise)（塔塔露語音）
 
-授權：BSD-3-Clause（見 LICENCE.md）
+授權：AGPL-3.0-or-later（見 LICENSE）。原作 PunishXIV/Saucy 的程式碼依 BSD-3-Clause 授權釋出，其著作權聲明與條款保留在 LICENSE.BSD-3.md。
