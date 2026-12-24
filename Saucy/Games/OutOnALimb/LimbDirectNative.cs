@@ -19,6 +19,7 @@ internal sealed record LimbYieldResponse(short Scene, byte YieldId, int Count, i
 /// 每次送出與結束前同一幀確認網路模組就緒（送出物件取自 <c>Framework->NetworkModuleProxy</c>，null＝原生崩潰）。
 /// hook 可能在任何執行緒被呼叫：只抄整數進加鎖佇列，不用 EzThrottler／TaskManager，例外不逸出。
 /// 任一位址解不到或交叉驗證不符＝直送停用（<see cref="UnavailableReason"/>），模組其他功能照常。
+/// 礦脈探索直送共用本檔（同一協定、同一 handler 類別）：各入口的 eventId 預設孤樹無援；同一時間只收一台機台的回應。
 /// </summary>
 internal static unsafe class LimbDirectNative
 {
@@ -51,6 +52,7 @@ internal static unsafe class LimbDirectNative
     private static delegate* unmanaged<uint, ushort, byte, uint*, byte, void> sendEventYield;
     private static Hook<HandleEventYieldDelegate>? hook;
     private static volatile bool capturing;
+    private static uint captureEventId = MachineEventId;
     private static bool overflowed;
     private static int detourFailures;
 
@@ -126,7 +128,7 @@ internal static unsafe class LimbDirectNative
     }
 
     /// <summary>開始收回應（第一次呼叫時才建立 hook）。回 null＝成功。只在 framework 執行緒呼叫。</summary>
-    internal static string? StartCapture()
+    internal static string? StartCapture(uint eventId = MachineEventId)
     {
         var reason = UnavailableReason;
         if (reason != null)
@@ -146,13 +148,21 @@ internal static unsafe class LimbDirectNative
             return "掛讀取回應的 hook 失敗";
         }
 
+        captureEventId = eventId;
         ClearResponses();
         capturing = true;
         return null;
     }
 
-    internal static void StopCapture()
+    /// <summary>只停自己開的收集：<paramref name="eventId"/> 不是目前收集的機台＝不動。</summary>
+    internal static void StopCapture(uint eventId = MachineEventId)
     {
+        if (eventId != captureEventId)
+        {
+            return;
+        }
+
+        captureEventId = MachineEventId;
         capturing = false;
         hook?.Disable();
         ClearResponses();
@@ -189,7 +199,7 @@ internal static unsafe class LimbDirectNative
     {
         try
         {
-            if (capturing && eventId == MachineEventId)
+            if (capturing && eventId == captureEventId)
             {
                 var copied = values == null ? 0 : Math.Min((int)count, MaxCopiedValues);
                 var copy = new int[copied];
@@ -240,21 +250,21 @@ internal static unsafe class LimbDirectNative
         return framework != null && framework->IsNetworkModuleInitialized && framework->NetworkModuleProxy != null;
     }
 
-    private static EventHandler* GetHandler()
+    private static EventHandler* GetHandler(uint eventId)
     {
         var eventFramework = EventFramework.Instance();
-        return eventFramework == null ? null : eventFramework->GetEventHandlerById(MachineEventId);
+        return eventFramework == null ? null : eventFramework->GetEventHandlerById(eventId);
     }
 
     private static bool InMachineEvent => Svc.Condition[ConditionFlag.OccupiedInQuestEvent];
 
     /// <summary>機台事件正在開局選單／遊玩場景：handler 在、場景是 0x0E、而且在事件條件中。</summary>
-    internal static bool IsPlayScene()
+    internal static bool IsPlayScene(uint eventId = MachineEventId)
     {
         try
         {
-            var handler = GetHandler();
-            return handler != null && handler->Info.EventId.Id == MachineEventId && handler->Scene == PlayScene && InMachineEvent;
+            var handler = GetHandler(eventId);
+            return handler != null && handler->Info.EventId.Id == eventId && handler->Scene == PlayScene && InMachineEvent;
         }
         catch (InvalidOperationException)
         {
@@ -263,12 +273,12 @@ internal static unsafe class LimbDirectNative
     }
 
     /// <summary>遊戲自己有一包在等回應（直送從不設這個旗標，所以成立＝有人按了選單或力量表）。只讀，只在 framework 執行緒呼叫。</summary>
-    internal static bool IsGameAwaitingReply()
+    internal static bool IsGameAwaitingReply(uint eventId = MachineEventId)
     {
         try
         {
-            var handler = GetHandler();
-            return handler != null && handler->Info.EventId.Id == MachineEventId && handler->Scene == PlayScene &&
+            var handler = GetHandler(eventId);
+            return handler != null && handler->Info.EventId.Id == eventId && handler->Scene == PlayScene &&
                    (*((byte*)handler + HandlerFlagsOffset) & 1) != 0;
         }
         catch (InvalidOperationException)
@@ -278,7 +288,7 @@ internal static unsafe class LimbDirectNative
     }
 
     /// <summary>送一包 yield。<paramref name="param"/> &lt; 0＝不帶參數。回 null＝已送出；否則是沒送的原因。只在 framework 執行緒呼叫。</summary>
-    internal static string? TrySend(byte code, int param)
+    internal static string? TrySend(byte code, int param, uint eventId = MachineEventId)
     {
         if (!Svc.Framework.IsInFrameworkUpdateThread)
         {
@@ -297,8 +307,8 @@ internal static unsafe class LimbDirectNative
                 return "網路模組沒有就緒";
             }
 
-            var handler = GetHandler();
-            if (handler == null || handler->Info.EventId.Id != MachineEventId)
+            var handler = GetHandler(eventId);
+            if (handler == null || handler->Info.EventId.Id != eventId)
             {
                 return "找不到機台事件";
             }
@@ -321,13 +331,13 @@ internal static unsafe class LimbDirectNative
             var payload = stackalloc uint[2];
             if (param < 0)
             {
-                sendEventYield(MachineEventId, (ushort)PlayScene, code, null, 0);
+                sendEventYield(eventId, (ushort)PlayScene, code, null, 0);
             }
             else
             {
                 payload[0] = (uint)param;
                 payload[1] = 0;
-                sendEventYield(MachineEventId, (ushort)PlayScene, code, payload, 1);
+                sendEventYield(eventId, (ushort)PlayScene, code, payload, 1);
             }
 
             return null;
@@ -339,7 +349,7 @@ internal static unsafe class LimbDirectNative
     }
 
     /// <summary>請遊戲結束機台事件（遊戲自己送 1 個結束封包）。回 null＝已請求；否則是沒請求的原因。只在 framework 執行緒呼叫。</summary>
-    internal static string? TryCancel()
+    internal static string? TryCancel(uint eventId = MachineEventId)
     {
         if (!Svc.Framework.IsInFrameworkUpdateThread || Svc.Framework.IsFrameworkUnloading)
         {
@@ -353,8 +363,8 @@ internal static unsafe class LimbDirectNative
                 return "網路模組沒有就緒";
             }
 
-            var handler = GetHandler();
-            if (handler == null || handler->Info.EventId.Id != MachineEventId)
+            var handler = GetHandler(eventId);
+            if (handler == null || handler->Info.EventId.Id != eventId)
             {
                 return "找不到機台事件（可能已經結束）";
             }

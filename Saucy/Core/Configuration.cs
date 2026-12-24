@@ -168,6 +168,9 @@ public class Configuration : IPluginConfiguration
     /// <summary>孤樹無援（陸行鳥廣場伐木機台）自動遊玩設定。只在 OutOnALimb 模組啟用時生效。</summary>
     public OutOnALimb.LimbSettings OutOnALimb { get; set; } = new();
 
+    /// <summary>礦脈探索（陸行鳥廣場採礦機台）自動遊玩設定。只在 FinerMiner 模組啟用時生效。</summary>
+    public FinerMiner.OreSettings FinerMiner { get; set; } = new();
+
     public int Version { get; set; }
 
     public void MigrateToBackgroundCpuCores()

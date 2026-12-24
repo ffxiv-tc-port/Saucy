@@ -529,7 +529,7 @@ public unsafe partial class OutOnALimbModule
     }
 
     /// <summary>開局選單的說明文字：先讀文字節點，再補上 AtkValues 裡的字串。</summary>
-    private static string ReadMenuText(AddonSelectString* menu)
+    internal static string ReadMenuText(AddonSelectString* menu)
     {
         var builder = new StringBuilder();
         try
@@ -554,7 +554,7 @@ public unsafe partial class OutOnALimbModule
     }
 
     /// <summary>金碟幣持有數；沒登入、背包還沒載入回 -1。</summary>
-    private static int ReadMgp()
+    internal static int ReadMgp()
     {
         if (!Player.Available)
         {

@@ -79,6 +79,7 @@ internal sealed class StopAllIpc : IDisposable
         }
 
         global::Saucy.OutOnALimb.OutOnALimbModule? limb = null;
+        global::Saucy.FinerMiner.FinerMinerModule? ore = null;
         Step("偵測執行中的自動化", () =>
         {
             if (TriadRunSession.ModuleEnabled)
@@ -126,6 +127,12 @@ internal sealed class StopAllIpc : IDisposable
             {
                 stopped.Add("孤樹無援直送");
             }
+
+            ore = global::Saucy.Saucy.ModuleManager?.GetModule<global::Saucy.FinerMiner.FinerMinerModule>();
+            if (ore?.DirectRunning == true)
+            {
+                stopped.Add("礦脈探索直送");
+            }
         });
 
         // 無論旗標如何都走一次：每個停止點都是冪等的，而且只收自己發起的導航與 AI。
@@ -149,6 +156,7 @@ internal sealed class StopAllIpc : IDisposable
         });
         Step("孤樹無援連續遊玩", () => limb?.StopAutoReplay($"停止全部自動化（{label}）"));
         Step("孤樹無援直送", () => limb?.StopDirect($"急停（{label}）"));
+        Step("礦脈探索直送", () => ore?.StopDirect($"急停（{label}）"));
         Step("仙人微彩交棒 Questionable", () =>
         {
             var mini = global::Saucy.Saucy.ModuleManager?.GetModule<MiniCactpotModule>();

@@ -217,7 +217,7 @@ public unsafe partial class OutOnALimbModule
     }
 
     /// <summary>log 用：把多行文字壓成一行，免得一則診斷散成好幾行難以對齊時間戳。</summary>
-    private static string Flatten(string text) =>
+    internal static string Flatten(string text) =>
         string.IsNullOrEmpty(text) ? string.Empty : text.Replace("\r", string.Empty).Replace("\n", " ⏎ ");
 
     /// <summary>每一層都先驗指標再解參考；任何一層取不到就整個不動作。</summary>
@@ -228,7 +228,7 @@ public unsafe partial class OutOnALimbModule
     /// 「已經看過 PreFinalize 的實例」——局末遊戲收板那幾幀剛好落一下就是它要擋的。
     /// 放在節流之前：被擋下不消耗節流，下一幀時機還在就照常按。
     /// </remarks>
-    private static bool TryClickButton(string addonName, AtkUnitBase* addon, uint nodeId, string throttleKey, int throttleMs)
+    internal static bool TryClickButton(string addonName, AtkUnitBase* addon, uint nodeId, string throttleKey, int throttleMs)
     {
         var button = addon->GetComponentButtonById(nodeId);
         // ⚠️ button->AtkResNode 與 IsEnabled 解的 OwnerNode 是兩個不同欄位，前者擋不到後者 → 用 IsEnabledSafe。
