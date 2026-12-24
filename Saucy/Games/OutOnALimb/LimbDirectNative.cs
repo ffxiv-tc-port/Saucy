@@ -127,13 +127,18 @@ internal static unsafe class LimbDirectNative
         return null;
     }
 
-    /// <summary>開始收回應（第一次呼叫時才建立 hook）。回 null＝成功。只在 framework 執行緒呼叫。</summary>
+    /// <summary>開始收回應（第一次呼叫時才建立 hook）。回 null＝成功；正在收另一台機台＝拒絕。只在 framework 執行緒呼叫。</summary>
     internal static string? StartCapture(uint eventId = MachineEventId)
     {
         var reason = UnavailableReason;
         if (reason != null)
         {
             return reason;
+        }
+
+        if (capturing && captureEventId != eventId)
+        {
+            return "另一台機台的直送正在進行";
         }
 
         try
@@ -168,8 +173,15 @@ internal static unsafe class LimbDirectNative
         ClearResponses();
     }
 
-    internal static void Shutdown()
+    /// <summary>拆掉 hook（模組停用／卸載）。另一台機台正在收集＝不動，留給它自己的 <see cref="StopCapture"/>。</summary>
+    internal static void Shutdown(uint eventId = MachineEventId)
     {
+        if (capturing && captureEventId != eventId)
+        {
+            return;
+        }
+
+        captureEventId = MachineEventId;
         capturing = false;
         hook?.Dispose();
         hook = null;

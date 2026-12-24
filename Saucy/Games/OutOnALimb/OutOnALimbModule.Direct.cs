@@ -100,6 +100,12 @@ public unsafe partial class OutOnALimbModule
             return;
         }
 
+        if (global::Saucy.Saucy.ModuleManager?.GetModule<global::Saucy.FinerMiner.FinerMinerModule>()?.DirectRunning == true)
+        {
+            NotifyDirect("礦脈探索直送正在進行，不開始");
+            return;
+        }
+
         var reason = LimbDirectNative.StartCapture();
         if (reason != null)
         {
@@ -142,8 +148,15 @@ public unsafe partial class OutOnALimbModule
     public void RequestStopDirect(string reason) => directStopRequest = reason;
 
     /// <summary>模組停用／插件卸載：之後不會再有每幀更新，所以當場收掉（能請遊戲結束這一局就請一次）。</summary>
+    /// <remarks>藏窗與回應收集和礦脈探索直送共用：自己沒在跑就不碰藏窗，礦脈正在收集時 Shutdown 不拆 hook。</remarks>
     private void AbandonDirect(string reason)
     {
+        if (directPhase == DirectPhase.Off)
+        {
+            LimbDirectNative.Shutdown();
+            return;
+        }
+
         if (directPhase is DirectPhase.AwaitScene or DirectPhase.AwaitMenu or DirectPhase.Playing)
         {
             var cancel = LimbDirectNative.TryCancel();

@@ -19,6 +19,7 @@ internal readonly record struct LimbDirectStep(LimbDirectKind Kind, byte Code = 
 /// <see cref="Next"/> 回 Send 後，呼叫端真的送出了才呼叫 <see cref="MarkSent"/>；
 /// <see cref="OnResponse"/> 回非 null＝中止原因，呼叫端要立刻停送並結束這一局。
 /// 順序：07[0]→0x15、09[區段]→0x17、反覆 0A[位置]→0x18；樹倒了且還能翻倍、時間夠才 0B→0x19，否則收工。
+/// 0x18 的 params[5]＝1 只是「這棵樹結束」，params[2]（剩餘耐久）＝0 才是砍倒（與礦脈探索同一 handler 類別）；結束卻沒歸零＝收工、絕不送翻倍。
 /// </summary>
 internal sealed class LimbDirectGame
 {
@@ -297,6 +298,12 @@ internal sealed class LimbDirectGame
         solver.Record(lastSwingPosition, (HitPower)(result + 1));
         SwingsThisTree++;
         TotalSwings++;
+        if (values[5] == 1 && values[2] != 0)
+        {
+            Finish($"第 {TreesFelled + 1} 棵樹結束了沒有砍倒（剩餘耐久 {values[2]}）");
+            return null;
+        }
+
         if (values[5] == 1)
         {
             TreesFelled++;

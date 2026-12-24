@@ -6,6 +6,7 @@ namespace Saucy.FinerMiner;
 /// 礦脈探索直送一局的協定狀態機：純運算，不碰遊戲、不碰時鐘（時間一律由呼叫端傳入）。
 /// 協定與孤樹無援相同（代碼、回應編號、參數個數沿用 <see cref="LimbDirectGame"/>），差別在挖掘回應 0x18 的結束判定：
 /// params[5]＝1 是「這條礦脈結束」，params[2]（剩餘耐久）＝0 才是挖到；耐久沒歸零＝失敗，這一局就收工、絕不送翻倍。
+/// 翻倍前再交叉驗證：這條礦脈每次的剩餘耐久都要等於「前一次耐久 − 手感傷害」（夾在 0），有一次不符就收工、不送翻倍。
 /// 契約同 <see cref="LimbDirectGame"/>：嚴格一問一答；回 Send 後呼叫端真的送出了才 <see cref="MarkSent"/>；<see cref="OnResponse"/> 回非 null＝中止。
 /// </summary>
 internal sealed class OreDirectGame
@@ -38,6 +39,7 @@ internal sealed class OreDirectGame
     private int pendingParam = -1;
     private int lastSwingPosition;
     private int durability = OreSolver.FullDurability;
+    private bool durabilityMismatch;
 
     private int serverDoubles;
     private long timeLimitMs;
@@ -58,6 +60,12 @@ internal sealed class OreDirectGame
     internal int TotalSwings { get; private set; }
     internal int SwingsThisVein { get; private set; }
     internal int DoublesUsed { get; private set; }
+
+    /// <summary>目前這條礦脈的剩餘耐久（下一個 0x18 前＝上次回報值）。只寫進 log 對照。</summary>
+    internal int Durability => durability;
+
+    /// <summary>照手感傷害推算這次挖完的剩餘耐久（夾在 0）。</summary>
+    internal static int ExpectedDurability(int before, int result) => Math.Max(0, before - OreSolver.DamageOf(result));
 
     /// <summary>0x17 的 params[2]（推測是每條礦脈的次數）；收到前 -1。只寫進 log 對照。</summary>
     internal int ServerZoneParam { get; private set; } = -1;
@@ -125,6 +133,11 @@ internal sealed class OreDirectGame
                 var left = Math.Max(1, SwingsPerVein - SwingsThisVein);
                 return Send(LimbDirectGame.CodeSwing, solver.Next(durability, left));
             case Phase.Struck:
+                if (durabilityMismatch)
+                {
+                    return Finish($"第 {VeinsStruck} 條礦脈的耐久變化和挖掘手感對不上，不翻倍、收工");
+                }
+
                 var allowed = Math.Min(maxDoubles, serverDoubles);
                 if (DoublesUsed >= allowed)
                 {
@@ -230,6 +243,7 @@ internal sealed class OreDirectGame
         }
 
         solver.Record(lastSwingPosition, result);
+        durabilityMismatch |= left != ExpectedDurability(durability, result);
         durability = left;
         SwingsThisVein++;
         TotalSwings++;
@@ -267,6 +281,7 @@ internal sealed class OreDirectGame
     {
         SwingsThisVein = 0;
         durability = OreSolver.FullDurability;
+        durabilityMismatch = false;
         solver.Reset();
         phase = Phase.Dig;
     }

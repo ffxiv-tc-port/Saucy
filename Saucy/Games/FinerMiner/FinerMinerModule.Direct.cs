@@ -405,6 +405,13 @@ public unsafe partial class FinerMinerModule
                 return;
             }
 
+            if (response.YieldId == LimbDirectGame.YieldSwing && response.Values.Length > 5)
+            {
+                var v = response.Values;
+                Svc.Log.Information($"[FinerMiner] 直送挖掘回應：手感 p1={v[1]}、剩餘耐久 p2={v[2]}、結束 p5={v[5]}" +
+                                    $"（挖前耐久 {game.Durability}，照手感推算 {OreDirectGame.ExpectedDurability(game.Durability, v[1])}）");
+            }
+
             var error = response.Scene != LimbDirectNative.PlayScene
                 ? $"回應的場景是 0x{(ushort)response.Scene:X}，不是開局選單"
                 : game.OnResponse(response.YieldId, response.Count, response.Values, now);
