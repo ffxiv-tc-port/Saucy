@@ -244,7 +244,11 @@ public static unsafe class CourseReader
 
     private readonly record struct TrophyTable(IReadOnlyList<(uint Id, TrophyTier Tier)> Entries, ushort CollectedMask);
 
+    /// <summary><see cref="TryReadTable"/> 每次重填的共用緩衝（驗證期每幀讀，不每幀配置）；只在主執行緒用。</summary>
+    private static readonly List<(uint Id, TrophyTier Tier)> TableBuffer = new(MaxEntries);
+
     /// <summary>當幀從現行副本物件抄出獎盃表；不是登高跳跳樂的副本物件、表還沒到或值不合理時回 false。主執行緒呼叫，不保存指標。</summary>
+    /// <remarks><c>Entries</c> 是共用緩衝，下次呼叫就被改寫；要留著得自己複製。</remarks>
     private static bool TryReadTable(out TrophyTable table, out string problem)
     {
         table = default;
@@ -278,7 +282,8 @@ public static unsafe class CourseReader
             return false;
         }
 
-        var entries = new List<(uint, TrophyTier)>(count);
+        var entries = TableBuffer;
+        entries.Clear();
         for (var i = 0; i < count; i++)
         {
             var tier = (TrophyTier)bytes[TierOffset + i];

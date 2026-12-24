@@ -121,6 +121,11 @@ internal sealed class StopAllIpc : IDisposable
             {
                 stopped.Add("登高跳跳樂預算路線");
             }
+            else if (C.GoldSaucerGates.LeapOfFaithAutoMovement && global::Saucy.LeapOfFaith.LeapOfFaithDetection.IsActive &&
+                     !global::Saucy.LeapOfFaith.Pathing.LeapRouteSession.LegacyHalted)
+            {
+                stopped.Add("登高跳跳樂自動移動（這一場）");
+            }
 
             limb = global::Saucy.Saucy.ModuleManager?.GetModule<global::Saucy.OutOnALimb.OutOnALimbModule>();
             if (limb?.AutoReplayRunning == true)

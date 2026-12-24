@@ -236,7 +236,7 @@ public class GoldSaucerGateSettings
     public bool LeapOfFaithAutoMovement { get; set; }
     public float LeapOfFaithJumpIntervalSeconds { get; set; } = 1.2f;
 
-    /// <summary>登高跳跳樂預算路線：沒有可用的現成路線圖時現場讀碰撞計算；關閉時改用舊移動。預設關（碰撞讀取在台服未驗證）。</summary>
+    /// <summary>登高跳跳樂預算路線：沒有可用的現成路線圖時現場讀碰撞計算。預設關；目前介面不提供、執行期也不讀（記憶體寫入計畫待裁）。</summary>
     public bool LeapOfFaithRouteLiveCapture { get; set; }
 
     /// <summary>登高跳跳樂：入場後等 <see cref="LeapOfFaithQuickExitDelaySeconds"/> 秒，用副本選單的「退出任務」直接退出（拿最低獎勵）。預設關。</summary>

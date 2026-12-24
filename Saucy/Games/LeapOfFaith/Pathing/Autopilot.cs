@@ -41,6 +41,9 @@ public sealed class Autopilot : IDisposable
     private const double LoadSettleSeconds = 1;
     private const double LoadTimeout = 40;
 
+    /// <summary>讀關卡（整張圖層）與讀獎盃表失敗後重試的間隔：每幀讀會每幀配置。</summary>
+    private const double ReadIntervalSeconds = 0.25;
+
     /// <summary>有現成路線圖時，這麼久還讀不到獎盃表才去載入全場地形。</summary>
     private const double PackedPatience = 8;
     private const double GateTimeout = 15;
@@ -122,6 +125,8 @@ public sealed class Autopilot : IDisposable
     private int stuckCount;
     private Vector2? hop;
     private bool hopped;
+    private double nextLoadRead;
+    private double nextHeldRead;
 
     public Autopilot(Movement movement)
     {
@@ -193,6 +198,8 @@ public sealed class Autopilot : IDisposable
         plannedAt = 0;
         returns = 0;
         verifyClock.Restart();
+        nextLoadRead = 0;
+        nextHeldRead = 0;
         failures = 0;
         attempts.Clear();
         doubtful = null;
@@ -315,6 +322,10 @@ public sealed class Autopilot : IDisposable
         if (AllowLiveCapture && (packed is null || phaseClock.Elapsed.TotalSeconds > PackedPatience))
             CollisionCapture.ForceStreaming(position, StreamRadius);
 
+        if (phaseClock.Elapsed.TotalSeconds < nextLoadRead)
+            return;
+
+        nextLoadRead = phaseClock.Elapsed.TotalSeconds + ReadIntervalSeconds;
         var loaded = AllowLiveCapture && CollisionCapture.IsLoading ? null : CourseReader.Read(position);
         if (loaded is not { } course)
         {
@@ -677,7 +688,7 @@ public sealed class Autopilot : IDisposable
         }
 
         // 後臺規劃時會讀放棄名單，等它算完再處理超時。
-        if (Phase == LeapPhase.Planning)
+        if (Phase == LeapPhase.Planning || pending.Count == 0)
             return;
 
         foreach (var (index, since) in pending.ToList())
@@ -696,8 +707,14 @@ public sealed class Autopilot : IDisposable
     /// <summary>遊戲裡的持有數多了幾個，就確認幾個獎盃。</summary>
     private void ReadHeld(IReadOnlyList<Trophy> trophies, Vector3 position)
     {
-        if (CourseReader.Held(trophies) is not { } held)
+        if (verifyClock.Elapsed.TotalSeconds < nextHeldRead)
             return;
+
+        if (CourseReader.Held(trophies) is not { } held)
+        {
+            nextHeldRead = verifyClock.Elapsed.TotalSeconds + ReadIntervalSeconds;
+            return;
+        }
 
         if (lastHeld is not { } before)
         {

@@ -14,6 +14,7 @@ internal static class LeapRouteSession
     private static Autopilot? autopilot;
     private static ushort roundContent;
     private static ushort fallbackContent;
+    private static ushort haltedContent;
 
     private static Autopilot Pilot => autopilot ??= new Autopilot(movement);
 
@@ -23,6 +24,12 @@ internal static class LeapRouteSession
     /// <summary>這一場已退回舊的盡力而為移動。</summary>
     public static bool FallbackActive => fallbackContent != 0 && fallbackContent == CourseReader.ContentId;
 
+    /// <summary>這一場被停止／急停過：存檔的「自動移動」這一場也不再開車，下一場、重新勾選或按開始才恢復。</summary>
+    public static bool LegacyHalted => haltedContent != 0 && haltedContent == CourseReader.ContentId;
+
+    /// <summary>解除這一場的停止（使用者重新勾選自動移動時）。</summary>
+    public static void ClearHalt() => haltedContent = 0;
+
     public static bool CanStart => !IsActive && CourseReader.IsLeapTerritory(Svc.ClientState.TerritoryType) && CourseReader.ContentId != 0;
 
     public static void Start()
@@ -31,6 +38,7 @@ internal static class LeapRouteSession
             return;
 
         fallbackContent = 0;
+        haltedContent = 0;
         if (!PreciseMovement.IsReady)
         {
             fallbackContent = CourseReader.ContentId;
@@ -38,14 +46,16 @@ internal static class LeapRouteSession
             return;
         }
 
-        Pilot.AllowLiveCapture = C.GoldSaucerGates.LeapOfFaithRouteLiveCapture;
+        // 現場讀碰撞（讀未驗證的碰撞版面＋寫 ForcedStreamingSphere）等使用者裁記憶體寫入計畫；裁定前不論設定值都不走。
+        Pilot.AllowLiveCapture = false;
         Pilot.Start();
     }
 
-    /// <summary>停下預算路線，也結束這一場的退回。冪等。</summary>
+    /// <summary>停下預算路線，也結束這一場的退回與存檔的自動移動（<see cref="LegacyHalted"/>）。冪等。</summary>
     public static void Stop(string reason)
     {
         fallbackContent = 0;
+        haltedContent = CourseReader.ContentId;
         autopilot?.Stop(reason);
     }
 
@@ -56,6 +66,7 @@ internal static class LeapRouteSession
         {
             roundContent = content;
             fallbackContent = 0;
+            haltedContent = 0;
             if (content != 0)
                 Pilot.BeginRound();
         }
@@ -131,19 +142,11 @@ internal static class LeapRouteSession
         ImGui.SameLine();
         if (FallbackActive)
             SaucyTheme.TextMuted("已退回舊做法（這一場）");
+        else if (LegacyHalted)
+            SaucyTheme.TextMuted("已停止（這一場）");
         else if (autopilot is { } pilot && pilot.Phase != LeapPhase.Idle)
             ImGui.TextUnformatted(pilot.Message);
         else
             SaucyTheme.TextMuted("未啟動");
-
-        var live = C.GoldSaucerGates.LeapOfFaithRouteLiveCapture;
-        if (ImGui.Checkbox("沒有現成路線圖時現場讀碰撞計算（實驗性）##LeapRouteLiveCapture", ref live))
-        {
-            C.GoldSaucerGates.LeapOfFaithRouteLiveCapture = live;
-            C.Save();
-        }
-
-        TcUi.HoverTip("現成路線圖對不上這一關時（例如改版改了關卡），改讀遊戲裡的碰撞資料現場計算路線，會卡頓幾秒。\n" +
-                      "這段讀取在台服還沒驗證過，讀錯可能讓遊戲崩潰；關閉時直接改用舊做法。");
     }
 }

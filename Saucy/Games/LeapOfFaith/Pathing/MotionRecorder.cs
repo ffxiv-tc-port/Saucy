@@ -47,7 +47,7 @@ public sealed class MotionRecorder
         {
             Directory.CreateDirectory(Journal.Folder);
             File.WriteAllText(path, lines.ToString());
-            return path;
+            return Path.GetFileName(path); // 只回檔名：完整路徑含帳號名，會被寫進 log。
         }
         catch (Exception ex)
         {

@@ -228,6 +228,7 @@ public unsafe partial class PluginUI
             {
                 C.GoldSaucerGates.LeapOfFaithAutoMovement = autoMove;
                 C.Save();
+                global::Saucy.LeapOfFaith.Pathing.LeapRouteSession.ClearHalt();
             }
 
             if (autoMove)
