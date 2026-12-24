@@ -72,6 +72,10 @@
         <Content Include="Icon.png" Link="images\about-icon.png">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </Content>
+        <!-- 登高跳跳樂 27 關的現成路線圖與修正（出處 extrant/SirenBox，AGPL-3.0-or-later）；執行期從 Data\Leap 讀。 -->
+        <Content Include="Games\LeapOfFaith\Pathing\Data\*" Link="Data\Leap\%(Filename)%(Extension)">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </Content>
         <None Include="Sounds\Game Over.mp3">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>

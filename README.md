@@ -55,6 +55,7 @@
 
 - 新增搶救小雛鳥大作戰與登高跳跳樂大挑戰的自動化，以及 GATE 自動前往 NPC 與參加的排程
 - GATE 結束後自動走回活動解說員、登高跳跳樂入場後直接退出、金碟幣結算視窗自動關閉
+- 登高跳跳樂可按「開始預算路線（本場）」照預先算好的路線拿獎盃並跑到終點（移植自 SirenBox；每場手動開始，讀不到關卡資料或路線跑不通時改用舊的自動移動＋跳躍）
 - 新增金碟遊樂園導航，以及仙人微彩／仙人仙彩抵達發放員後的自動對話（預設關）
 - 仙人仙彩每週三張可各自指定號碼；仙人微彩顯示今天剩餘張數、派彩金額直接讀面板數字，打完後可接著開始 Questionable 的友好部族日常任務（預設關）
 - 九宮幻卡卡片結構改用台服實際的記憶體位置，打開幻卡收藏視窗不再崩潰
@@ -81,3 +82,5 @@
 - 選用：[Lifestream](https://github.com/ffxiv-tc-port/Lifestream)（城內乙太之晶）、[Questionable](https://github.com/ffxiv-tc-port/Questionable)（幻卡解鎖任務、友好部族日常任務）、[YesAlready](https://github.com/ffxiv-tc-port/YesAlready)（仙人微彩購票確認）、[BossModReborn](https://github.com/ffxiv-tc-port/BossmodReborn)（必中一閃快刀斬魔場內走位）、[TataruPraise](https://github.com/ffxiv-tc-port/TataruPraise)（塔塔露語音）
 
 授權：AGPL-3.0-or-later（見 LICENSE）。原作 PunishXIV/Saucy 的程式碼依 BSD-3-Clause 授權釋出，其著作權聲明與條款保留在 LICENSE.BSD-3.md。
+
+登高跳跳樂的預算路線（`Saucy/Games/LeapOfFaith/Pathing/`，含 `Data/` 裡 27 關的現成路線圖與修正）移植自 [extrant/SirenBox](https://github.com/extrant/SirenBox)（commit fa13c10，AGPL-3.0-or-later），已改成台服與 Saucy 用；各檔檔頭標有出處。

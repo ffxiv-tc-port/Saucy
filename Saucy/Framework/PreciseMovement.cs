@@ -104,16 +104,24 @@ internal static unsafe class PreciseMovement
         None,
         Cliffhanger,
         SliceIsRight,
-        WindBlows
+        WindBlows,
+        LeapOfFaith
     }
 
     private static Owner owner;
+    private static bool faceDirection;
+
+    /// <summary>遊戲本幀讀到真實移動輸入的累計次數（不論誰持有方向）；呼叫端比前後值判斷玩家有沒有自己動。</summary>
+    public static long RealInputFrames { get; private set; }
 
     /// <summary>Set every tick with the world-space direction to move (Y ignored); pass null to
     /// stop overriding. Never fights the player's own manual input — only applies while the game
     /// itself reads zero real input this frame.</summary>
     /// <remarks>非 null＝改由 <paramref name="who"/> 持有；null＝同 <see cref="Release"/>（只在自己持有時清）。只在 framework 執行緒呼叫。</remarks>
-    public static void SetDesiredDirection(Owner who, Vector3? direction)
+    public static void SetDesiredDirection(Owner who, Vector3? direction) => SetDesiredDirection(who, direction, false);
+
+    /// <param name="face">標準操作模式下先把角色轉向移動方向、只送前進（側移與後退會變慢，跳躍落點照前進速度算）；傳統模式不受影響。</param>
+    public static void SetDesiredDirection(Owner who, Vector3? direction, bool face)
     {
         if (direction == null)
         {
@@ -123,6 +131,7 @@ internal static unsafe class PreciseMovement
 
         desiredDirection = direction;
         owner = who;
+        faceDirection = face;
     }
 
     /// <summary>只有 <paramref name="who"/> 目前持有方向時才清掉。只在 framework 執行緒呼叫。</summary>
@@ -135,6 +144,7 @@ internal static unsafe class PreciseMovement
 
         desiredDirection = null;
         owner = Owner.None;
+        faceDirection = false;
     }
 
     private static bool IsLegacyMoveMode() => Svc.GameConfig.UiControl.TryGetUInt("MoveMode", out var mode) && mode == 1;
@@ -256,6 +266,11 @@ internal static unsafe class PreciseMovement
             return;
         }
 
+        if (MathF.Abs(*sumLeft) > 0.01f || MathF.Abs(*sumForward) > 0.01f)
+        {
+            RealInputFrames++;
+        }
+
         if (desiredDirection is not { } dir || !Player.Available)
         {
             SkippedNoDirection++;
@@ -289,7 +304,18 @@ internal static unsafe class PreciseMovement
         // always using Player.Rotation as the reference frame is only correct if the player's client is in FFXIV's "Standard" movement mode.
         // In "Legacy" mode, W/A/D are relative to the CAMERA's facing instead of the character's body facing (BossModReborn's ForwardMovementDirection() switches between the two based on this exact same client setting).
         // Using the wrong reference produces a systematically-rotated direction every tick — bounded but wrong enough to send the character wandering in a wide loop before things happen to reconverge.
-        var rotation = IsLegacyMoveMode() ? GetCameraAzimuth() : Player.Rotation;
+        var legacy = IsLegacyMoveMode();
+        if (faceDirection && !legacy && TryFace(direction))
+        {
+            *sumForward = speedScale;
+            *sumLeft = 0;
+            OverriddenCalls++;
+            LastCommandedForward = *sumForward;
+            LastCommandedLeft = 0;
+            return;
+        }
+
+        var rotation = legacy ? GetCameraAzimuth() : Player.Rotation;
         var forward = new Vector3(MathF.Sin(rotation), 0, MathF.Cos(rotation));
         var right = new Vector3(forward.Z, 0, -forward.X);
 
@@ -304,6 +330,24 @@ internal static unsafe class PreciseMovement
         // forward run, which is slower in FFXIV regardless of what we send).
         LastCommandedForward = *sumForward;
         LastCommandedLeft = *sumLeft;
+    }
+
+    /// <summary>把本機角色轉向 <paramref name="direction"/>；函式解不到或角色不在時回 false（呼叫端改用側移分解）。</summary>
+    private static bool TryFace(Vector3 direction)
+    {
+        if (FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject.MemberFunctionPointers.SetRotation == null)
+        {
+            return false;
+        }
+
+        var address = Svc.Objects.LocalPlayer?.Address ?? 0;
+        if (address == 0)
+        {
+            return false;
+        }
+
+        ((FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject*)address)->SetRotation(MathF.Atan2(direction.X, direction.Z));
+        return true;
     }
 
     public static float LastCommandedForward { get; private set; }

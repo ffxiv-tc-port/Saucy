@@ -1,0 +1,149 @@
+using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.Utility.Raii;
+using Saucy.Framework;
+using System;
+using TcUiKit;
+
+namespace Saucy.LeapOfFaith.Pathing;
+
+/// <summary>登高跳跳樂預算路線的本次執行：使用者按開始才跑、不存檔，離開關卡或急停就結束。只在 framework 執行緒呼叫。</summary>
+/// <remarks>預算路線不能用時（<see cref="Autopilot.FallbackRequested"/>），這一場改由 <see cref="LeapOfFaithAutomation"/> 的舊移動接手，直到離開關卡或停止。</remarks>
+internal static class LeapRouteSession
+{
+    private static readonly Movement movement = new();
+    private static Autopilot? autopilot;
+    private static ushort roundContent;
+    private static ushort fallbackContent;
+
+    private static Autopilot Pilot => autopilot ??= new Autopilot(movement);
+
+    /// <summary>預算路線正在接管移動。</summary>
+    public static bool IsActive => autopilot?.Active == true;
+
+    /// <summary>這一場已退回舊的盡力而為移動。</summary>
+    public static bool FallbackActive => fallbackContent != 0 && fallbackContent == CourseReader.ContentId;
+
+    public static bool CanStart => !IsActive && CourseReader.IsLeapTerritory(Svc.ClientState.TerritoryType) && CourseReader.ContentId != 0;
+
+    public static void Start()
+    {
+        if (!CanStart)
+            return;
+
+        fallbackContent = 0;
+        if (!PreciseMovement.IsReady)
+        {
+            fallbackContent = CourseReader.ContentId;
+            Svc.Chat.Print("[Saucy] 登高跳跳樂：移動接管沒有就緒（特徵碼對不上），這一場改用舊的「自動移動＋跳躍」。要停請用 /saucy stop 或面板的停止鈕。");
+            return;
+        }
+
+        Pilot.AllowLiveCapture = C.GoldSaucerGates.LeapOfFaithRouteLiveCapture;
+        Pilot.Start();
+    }
+
+    /// <summary>停下預算路線，也結束這一場的退回。冪等。</summary>
+    public static void Stop(string reason)
+    {
+        fallbackContent = 0;
+        autopilot?.Stop(reason);
+    }
+
+    public static void Tick()
+    {
+        var content = CourseReader.ContentId;
+        if (content != roundContent)
+        {
+            roundContent = content;
+            fallbackContent = 0;
+            if (content != 0)
+                Pilot.BeginRound();
+        }
+
+        if (!IsActive)
+            return;
+
+        if (LeapOfFaithQuickExit.HoldsMovement)
+        {
+            Finish("提早退出任務等待中");
+            return;
+        }
+
+        try
+        {
+            autopilot!.Update();
+        }
+        catch (Exception ex)
+        {
+            Svc.Log.Error(ex, "[登高跳跳樂] 預算路線執行時擲例外，改用舊做法");
+            autopilot!.Stop("執行時發生錯誤", true);
+        }
+
+        if (!IsActive)
+            Announce(content);
+    }
+
+    private static void Finish(string reason)
+    {
+        var content = CourseReader.ContentId;
+        autopilot?.Stop(reason);
+        Announce(content);
+    }
+
+    private static void Announce(ushort content)
+    {
+        var pilot = autopilot!;
+        if (pilot.FallbackRequested && content != 0)
+        {
+            fallbackContent = content;
+            Svc.Chat.Print($"[Saucy] 登高跳跳樂：預算路線不能用（{pilot.Message}），這一場改用舊的「自動移動＋跳躍」。要停請用 /saucy stop 或面板的停止鈕。");
+            return;
+        }
+
+        Svc.Chat.Print($"[Saucy] 登高跳跳樂預算路線：{pilot.Message}");
+    }
+
+    public static void DrawControls()
+    {
+        var active = IsActive || FallbackActive;
+        if (active)
+        {
+            if (ImGui.Button("停止預算路線##LeapRouteStop"))
+                Stop("已停止");
+        }
+        else
+        {
+            using (ImRaii.Disabled(!CanStart))
+            {
+                if (ImGui.Button("開始預算路線（本場）##LeapRouteStart"))
+                    Start();
+            }
+        }
+
+        if (TcUi.Hovered())
+        {
+            TcUi.Tooltip("用 SirenBox 預先算好的路線跑這一場：讀遊戲裡這一局的獎盃表，規劃拿獎盃與到終點的路線，自動走、跳、開寶箱。\n" +
+                         "只在登高跳跳樂場內可按；每場都要自己按開始，進場不會自動開始。\n" +
+                         "自己按方向鍵就停手交還控制；/saucy stop 急停。\n" +
+                         "讀不到關卡資料或路線跑不通時，這一場改用「自動移動＋跳躍」的舊做法（聊天欄會說明原因）。");
+        }
+
+        ImGui.SameLine();
+        if (FallbackActive)
+            SaucyTheme.TextMuted("已退回舊做法（這一場）");
+        else if (autopilot is { } pilot && pilot.Phase != LeapPhase.Idle)
+            ImGui.TextUnformatted(pilot.Message);
+        else
+            SaucyTheme.TextMuted("未啟動");
+
+        var live = C.GoldSaucerGates.LeapOfFaithRouteLiveCapture;
+        if (ImGui.Checkbox("沒有現成路線圖時現場讀碰撞計算（實驗性）##LeapRouteLiveCapture", ref live))
+        {
+            C.GoldSaucerGates.LeapOfFaithRouteLiveCapture = live;
+            C.Save();
+        }
+
+        TcUi.HoverTip("現成路線圖對不上這一關時（例如改版改了關卡），改讀遊戲裡的碰撞資料現場計算路線，會卡頓幾秒。\n" +
+                      "這段讀取在台服還沒驗證過，讀錯可能讓遊戲崩潰；關閉時直接改用舊做法。");
+    }
+}

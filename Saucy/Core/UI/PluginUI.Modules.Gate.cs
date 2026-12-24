@@ -236,6 +236,8 @@ public unsafe partial class PluginUI
                 SaucyTheme.TextMuted("跳躍時機改為觀察已記錄的藍色軌道自動判斷，不再是固定間隔。");
             }
 
+            global::Saucy.LeapOfFaith.Pathing.LeapRouteSession.DrawControls();
+
             var quickExit = C.GoldSaucerGates.LeapOfFaithQuickExit;
             if (ImGui.Checkbox("提早退出任務（拿最低獎勵）###LeapOfFaithQuickExit", ref quickExit))
             {

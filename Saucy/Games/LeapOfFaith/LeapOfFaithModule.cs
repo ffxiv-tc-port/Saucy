@@ -32,6 +32,7 @@ public class LeapOfFaith : Module
         Svc.Condition.ConditionChange -= LeapOfFaithLeaveDiag.OnConditionChange;
         Svc.Chat.ChatMessage -= LeapOfFaithLeaveDiag.OnChatMessage;
         LeapOfFaithQuickExit.Reset();
+        Pathing.LeapRouteSession.Stop("模組已停用");
         GameKeyInput.ReleaseHeldKey();
         GateNpcNavigation.ReleaseIfOwned(GateType.LeapOfFaith);
     }
@@ -42,6 +43,7 @@ public class LeapOfFaith : Module
     private void OnUpdate(IFramework _)
     {
         LeapOfFaithQuickExit.Tick();
+        Pathing.LeapRouteSession.Tick();
         LeapOfFaithAutomation.OnUpdate();
         GateNpcNavigation.Tick(GateType.LeapOfFaith, C.GoldSaucerGates.AirForceNpcSpot, C.GoldSaucerGates.AirForceNpcAutoNavigate);
     }

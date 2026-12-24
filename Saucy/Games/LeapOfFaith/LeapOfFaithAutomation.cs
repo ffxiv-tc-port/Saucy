@@ -207,7 +207,9 @@ internal static unsafe class LeapOfFaithAutomation
         FindTarget();
         CheckStandingOnTarget();
 
-        if (!C.GoldSaucerGates.LeapOfFaithAutoMovement || LeapOfFaithQuickExit.HoldsMovement)
+        // 預算路線接管中由它開車；它退回時這一場照舊移動跑（不看自動移動開關）。
+        var legacyWanted = C.GoldSaucerGates.LeapOfFaithAutoMovement || Pathing.LeapRouteSession.FallbackActive;
+        if (!legacyWanted || Pathing.LeapRouteSession.IsActive || LeapOfFaithQuickExit.HoldsMovement)
         {
             ReleaseKeys();
             return;
