@@ -1,6 +1,7 @@
 // 本檔假設與契約：
 // - 路線圖 Data/cliff1.nav（北側場地）、cliff2.nav（南側場地）由 ~/.claude/tools/dotnet/cliffhanger_course 從台服碰撞離線產生，照跑速 6 建圖；
 //   建圖、規劃與逐幀執行沿用登高跳跳樂的 SirenBox 移植（extrant/SirenBox fa13c10，AGPL-3.0-or-later）。
+// - 金碟遊樂場裡通常有「慢跑」狀態，實際跑速 7.2：執行器照實際跑速算起跳，路線圖裡照 6 排的滿速連跳因此都改成站定起跳。
 // - 炸彈（BattleNpc 3782）出現後約 3.8 秒爆炸、半徑約 2 米：取自 KodakkuAssist 社群腳本的數值，沒有實機量過，所以留了餘量。
 // - 只在 framework 執行緒呼叫；遊戲物件每幀重掃，只留 GameObjectId 當炸彈計時的鍵。
 using Dalamud.Bindings.ImGui;
@@ -45,6 +46,9 @@ internal static class CliffhangerRouteSession
     private const float ChickSearch = 30f;
     private const int UpcomingPoints = 24;
 
+    /// <summary>量走路速度的視窗：逐幀位移有計時抖動，單幀速度會高估到 9 以上，0.25 秒窗也還高 5%。</summary>
+    private const double SpeedWindow = 0.5;
+
     private enum Phase
     {
         Idle,
@@ -62,6 +66,7 @@ internal static class CliffhangerRouteSession
     private static readonly Stopwatch phaseClock = new();
     private static readonly Dictionary<ulong, DateTime> bombSeen = [];
     private static readonly HashSet<ulong> bombIgnored = [];
+    private static readonly List<(double Time, Vector3 Position)> speedSamples = [];
 
     private static Task<PackedCourse?[]>? loading;
     private static PackedCourse? course;
@@ -77,6 +82,10 @@ internal static class CliffhangerRouteSession
     private static bool offCourseAnnounced;
     private static double holdStarted = -1;
     private static ulong holdBomb;
+    private static float runSpeed = JumpPhysics.RunSpeed;
+    private static float legDistance;
+    private static double legSeconds;
+    private static float legPeak;
 
     /// <summary>本次已按開始、還沒結束（等 GATE、等傳送上平臺也算）。不存檔。</summary>
     public static bool Armed { get; private set; }
@@ -284,8 +293,10 @@ internal static class CliffhangerRouteSession
         runs++;
         legNumber = 0;
         loggedLeg = null;
-        log.Write($"開始第 {runs} 趟：{VariantName(course!)}，起點 {position:F2}，{route.Legs.Count} 段、{route.Jumps} 跳、約 {route.Seconds:F0} 秒");
-        runner.Start(route.Legs, JumpPhysics.RunSpeed, $"cliff{course!.Course.ContentId}-{runs:D2}");
+        ResetLegSpeed();
+        runSpeed = Autopilot.CurrentSpeed();
+        log.Write($"開始第 {runs} 趟：{VariantName(course!)}，起點 {position:F2}，{route.Legs.Count} 段、{route.Jumps} 跳、約 {route.Seconds:F0} 秒；跑速 {runSpeed:F1}（路線圖照 {course!.Graph.Speed:F1} 排）");
+        runner.Start(route.Legs, runSpeed, $"cliff{course!.Course.ContentId}-{runs:D2}");
         Enter(Phase.Running, "攀登中");
     }
 
@@ -302,11 +313,16 @@ internal static class CliffhangerRouteSession
         if (BombAhead(position))
         {
             runner.Hold();
+            speedSamples.Clear();
             return;
         }
 
         runner.Update();
         LogLeg();
+        SampleLegSpeed(position);
+        if (runner.State is RunState.Done or RunState.Failed)
+            WriteLegSpeed();
+
         switch (runner.State)
         {
             case RunState.Done:
@@ -335,6 +351,7 @@ internal static class CliffhangerRouteSession
         if (runner.State != RunState.Running || ReferenceEquals(runner.Current, loggedLeg) || runner.Current is not { } leg)
             return;
 
+        WriteLegSpeed();
         loggedLeg = leg;
         legNumber++;
         log.Write(leg switch
@@ -343,6 +360,49 @@ internal static class CliffhangerRouteSession
             Leg.Jump jump => $"第 {legNumber} 段：從 {jump.Leap.Stand:F2} 跳到 {jump.Leap.Landing:F2}（速度 {jump.Leap.Speed:F2}）",
             _ => $"第 {legNumber} 段：{leg}",
         });
+    }
+
+    /// <summary>累計目前這段走路的實測速度；停下等炸彈、騰空和跳躍段不算。</summary>
+    private static void SampleLegSpeed(Vector3 position)
+    {
+        if (runner.State != RunState.Running || runner.Current is not Leg.Walk || Jumping)
+        {
+            speedSamples.Clear();
+            return;
+        }
+
+        var now = phaseClock.Elapsed.TotalSeconds;
+        if (speedSamples.Count > 0)
+        {
+            var last = speedSamples[^1];
+            legDistance += Flat(position, last.Position);
+            legSeconds += now - last.Time;
+        }
+
+        speedSamples.Add((now, position));
+        while (speedSamples.Count > 1 && now - speedSamples[1].Time >= SpeedWindow)
+            speedSamples.RemoveAt(0);
+
+        var first = speedSamples[0];
+        if (now - first.Time >= SpeedWindow)
+            legPeak = MathF.Max(legPeak, Flat(position, first.Position) / (float)(now - first.Time));
+    }
+
+    /// <summary>上一段是走路就寫出實測速度（跳躍的計劃／實際速度由執行器自己寫），然後歸零。</summary>
+    private static void WriteLegSpeed()
+    {
+        if (loggedLeg is Leg.Walk && legSeconds > 0.1)
+            log.Write($"第 {legNumber} 段走路實測：平均 {legDistance / legSeconds:F2}、最高 {(legPeak > 0 ? legPeak.ToString("F2") : "?（不到半秒）")}，計劃跑速 {runSpeed:F2}");
+
+        ResetLegSpeed();
+    }
+
+    private static void ResetLegSpeed()
+    {
+        speedSamples.Clear();
+        legDistance = 0;
+        legSeconds = 0;
+        legPeak = 0;
     }
 
     /// <summary>還沒爆的炸彈蓋住接下來這幾秒要走的路：走路段原地等它爆。人已經在圈裡就不等，繼續往外走。</summary>
@@ -371,7 +431,7 @@ internal static class CliffhangerRouteSession
                 continue;
 
             path ??= [position, .. runner.Upcoming(UpcomingPoints)];
-            var reach = JumpPhysics.RunSpeed * (float)(BombFuse + 0.5 - age) + BombDanger;
+            var reach = runSpeed * (float)(BombFuse + 0.5 - age) + BombDanger;
             if (Covers(path, bomb, reach))
                 danger = (id, bomb, age);
         }

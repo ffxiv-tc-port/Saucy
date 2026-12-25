@@ -800,7 +800,7 @@ public sealed class Autopilot : IDisposable
     private static bool Jumping => Svc.Condition[ConditionFlag.Jumping] || Svc.Condition[ConditionFlag.Jumping61];
 
     /// <summary>有「慢跑」狀態時跑得更快；落點要按實際速度算。</summary>
-    private static float CurrentSpeed() =>
+    internal static float CurrentSpeed() =>
         Svc.Objects.LocalPlayer is { } player && player.StatusList.Any(static status => status.StatusId == JogStatus) ? JogSpeed : DefaultSpeed;
 
     private void Enter(LeapPhase phase, string message)

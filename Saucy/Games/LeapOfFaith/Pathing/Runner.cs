@@ -100,7 +100,7 @@ public sealed class Runner(Movement movement, JournalChannel? journal = null)
     public float Speed { get; private set; }
 
     /// <param name="route">要走的路線。</param>
-    /// <param name="speed">規劃時用的跑步速度。</param>
+    /// <param name="speed">角色實際的最高跑速；路線圖照較低跑速排時，滿速連跳會改成站定起跳。</param>
     /// <param name="recordName">軌跡檔名。</param>
     public void Start(IEnumerable<Leg> route, float speed, string recordName)
     {
