@@ -122,6 +122,11 @@ internal sealed class StopAllIpc : IDisposable
                 stopped.Add("登高跳跳樂預算路線");
             }
 
+            if (global::Saucy.Cliffhanger.CliffhangerRouteSession.Armed)
+            {
+                stopped.Add("搶救小雛鳥大作戰自動攀登");
+            }
+
             limb = global::Saucy.Saucy.ModuleManager?.GetModule<global::Saucy.OutOnALimb.OutOnALimbModule>();
             if (limb?.AutoReplayRunning == true)
             {
@@ -160,6 +165,7 @@ internal sealed class StopAllIpc : IDisposable
             }
         });
         Step("登高跳跳樂預算路線", () => global::Saucy.LeapOfFaith.Pathing.LeapRouteSession.Stop($"急停（{label}）"));
+        Step("搶救小雛鳥大作戰自動攀登", () => global::Saucy.Cliffhanger.CliffhangerRouteSession.Stop($"急停（{label}）"));
         Step("孤樹無援連續遊玩", () => limb?.StopAutoReplay($"停止全部自動化（{label}）"));
         Step("孤樹無援直送", () => limb?.StopDirect($"急停（{label}）"));
         Step("礦脈探索直送", () => ore?.StopDirect($"急停（{label}）"));

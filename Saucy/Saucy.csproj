@@ -76,6 +76,10 @@
         <Content Include="Games\LeapOfFaith\Pathing\Data\*" Link="Data\Leap\%(Filename)%(Extension)">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </Content>
+        <!-- 搶救小雛鳥大作戰北／南場地的路線圖：從台服碰撞離線產生，格式與規劃器同上（SirenBox，AGPL-3.0-or-later）；執行期從 Data\Cliffhanger 讀。 -->
+        <Content Include="Games\Cliffhanger\Data\*.nav" Link="Data\Cliffhanger\%(Filename)%(Extension)">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </Content>
         <None Include="Sounds\Game Over.mp3">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>

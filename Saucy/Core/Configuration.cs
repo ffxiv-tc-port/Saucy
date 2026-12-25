@@ -248,8 +248,6 @@ public class GoldSaucerGateSettings
     /// <summary>登高跳跳樂與 Air Force One 副本結束（含提早退出）後的金碟幣結算視窗，出現 2 秒後替你關閉；只在對應模組啟用時生效。</summary>
     public bool GateRewardWindowAutoClose { get; set; } = true;
 
-    public bool CliffhangerAutoMovement { get; set; }
-
     /// <summary>炸彈避讓圈半徑（像素，距離 20 米時）。</summary>
     public float? AirForceBombCircleRadius { get; set; } = AirForceBombCircleDefault;
 
@@ -325,12 +323,6 @@ public class GoldSaucerGateSettings
     ];
     public bool CliffhangerNpcAutoNavigate { get; set; } = true;
 
-    // Sparse, user-marked route: start, each jump takeoff point, and the end — walked in order, letting
-    // vnavmesh handle the actual walking between marked points (real navmesh coverage confirmed
-    // for this GATE) and only taking precise steering control at a jump point. Much more precise than
-    // deriving jump timing/direction from a dense auto-recording.
-    public List<CliffhangerRouteWaypoint> CliffhangerRoute { get; set; } = [];
-
     public bool AutoOpenUiOnGateJoin { get; set; } = true;
 
     // Event Coordinator NPCs ("活動解說員") teleport the player to whichever area has the next
@@ -360,7 +352,7 @@ public class GoldSaucerGateSettings
     public bool SliceIsRightReturnToCoordinatorAfterGate { get; set; } = true;
 
     /// <summary>搶救小雛鳥大作戰：自動報名互動之後（對話結束）就走回最近的已記錄活動解說員等下一場；
-    /// 開著搶救小雛鳥大作戰自動移動（讓 Saucy 代玩）時改成這場結束後走回。只走過去、不對話；只在該模組啟用時生效。</summary>
+    /// 這一場按了「開始自動攀登」（讓 Saucy 代玩）時改成這場結束後走回。只走過去、不對話；只在該模組啟用時生效。</summary>
     public bool CliffhangerReturnToCoordinator { get; set; } = true;
 
     // Persisted (not just an in-memory static flag) so a plugin reload mid-window doesn't forget
@@ -381,14 +373,4 @@ public class GateNpcSpot
     public float Z { get; set; }
     public uint DataId { get; set; }
     public string NpcName { get; set; } = "";
-}
-
-[Serializable]
-public class CliffhangerRouteWaypoint
-{
-    public float X { get; set; }
-    public float Y { get; set; }
-    public float Z { get; set; }
-    public bool IsJumpPoint { get; set; }
-    public string Label { get; set; } = "";
 }

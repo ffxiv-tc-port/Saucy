@@ -313,55 +313,11 @@ public unsafe partial class PluginUI
             C.Save();
         }
 
-        SaucyTheme.HelpFold("啟用後會朝最近的迷路陸行鳥雛鳥移動，並在炸彈太靠近時嘗試遠離。");
+        SaucyTheme.HelpFold("開啟後會在畫面上標出雛鳥與炸彈位置；按「開始自動攀登」才會自動跑到雛鳥身邊。");
 
-        if (enabled)
-        {
-            using var indent = ImRaii.PushIndent();
-            var autoMove = C.GoldSaucerGates.CliffhangerAutoMovement;
-            if (ImGui.Checkbox("自動移動（實驗性）##CliffhangerAuto", ref autoMove))
-            {
-                C.GoldSaucerGates.CliffhangerAutoMovement = autoMove;
-                C.Save();
-            }
-
-            if (autoMove)
-            {
-                SaucyTheme.TextMuted("沒有跳躍/碰撞偵測，只會朝雛鳥方向移動並嘗試遠離炸彈，請留意安全。");
-
-                if (ImGui.Button("啟動移動（從路線第一點開始跑）##CliffhangerStartTestRun"))
-                {
-                    CliffhangerAutomation.StartTestRun();
-                }
-                if (TcUi.Hovered())
-                {
-                    TcUi.Tooltip("不等 GATE 實際開始，直接在目前位置從已錄製路線的第一個點開始跑；按一次就會重新從頭開始。");
-                }
-                ImGui.SameLine();
-                if (ImGui.Button("停止測試##CliffhangerStopTestRun"))
-                {
-                    CliffhangerAutomation.TestRunActive = false;
-                }
-                ImGui.SameLine();
-                SaucyTheme.TextMuted(CliffhangerAutomation.TestRunActive ? "測試中" : "未在測試");
-
-                DrawCliffhangerSparseRoute();
-
-                SaucyTheme.TextMuted($"診斷：vnavmesh 已安裝={Vnavmesh.IsInstalled}　導航就緒={Vnavmesh.IsNavReady()}　" +
-                                      $"移動中={Vnavmesh.IsMoving()}　目前路點索引={CliffhangerAutomation.RouteIndex}/{C.GoldSaucerGates.CliffhangerRoute.Count}");
-
-                var route = C.GoldSaucerGates.CliffhangerRoute;
-                var idx = CliffhangerAutomation.RouteIndex;
-                if (Player.Available && idx >= 0 && idx < route.Count)
-                {
-                    var wp = route[idx];
-                    var dest = new Vector3(wp.X, wp.Y, wp.Z);
-                    var dist = Vector3.Distance(Player.Position, dest);
-                    SaucyTheme.TextMuted($"目前路點：{wp.Label}（跳躍點={wp.IsJumpPoint}）　" +
-                                          $"跟玩家距離={dist:F2}m　炸彈阻擋中={CliffhangerAutomation.IsBlockedByBomb}");
-                }
-            }
-        }
+        // 模組沒啟用也畫出來（停用＋原因），使用者才找得到這個功能。
+        ImGui.Dummy(new(0, 4));
+        CliffhangerRouteSession.DrawControls(enabled);
 
         ImGui.Dummy(new(0, 4));
         var blastRadius = C.GoldSaucerGates.CliffhangerBombBlastRadiusGuess;
@@ -405,95 +361,11 @@ public unsafe partial class PluginUI
         }
 
         ImGui.Dummy(new(0, 4));
-        ImGui.TextWrapped("路線固定但有炸彈障礙物。若要重新確認目標/炸彈 DataId，可到「除錯」分頁用" +
-                           "「搶救小雛鳥大作戰 路徑記錄」再錄一次手動遊玩紀錄。");
+        ImGui.TextWrapped("路線固定但有炸彈障礙物。");
 
         var expectedGateType = global::Saucy.Framework.Module.GateType.Cliffhanger;
         SaucyTheme.TextMuted($"目前偵測到的 GateType：{CliffhangerAutomation.LastObservedGateType}" +
                               $"（本模組認定的 Cliffhanger 值：{expectedGateType}）");
-    }
-
-    /// <summary>
-    /// Sparse, user-marked route (start / jump points / end)
-    /// — takes priority over the dense
-    /// auto-recorded replay when set up. Order in the list IS the walking order; add points one at
-    /// a time by standing at each spot and clicking "新增目前位置".
-    /// </summary>
-    private static void DrawCliffhangerSparseRoute()
-    {
-        ImGui.Dummy(new(0, 4));
-        SaucyTheme.TextMuted("手動標記路線（起點/跳躍點/終點，依清單順序走）：");
-        SaucyTheme.HelpFold("只要清單裡有路點，「自動移動」開啟時就會強制優先使用這條路線（取代自動錄製重播），不需要另外開關。");
-
-        var route = C.GoldSaucerGates.CliffhangerRoute;
-
-        for (var i = 0; i < route.Count; i++)
-        {
-            var wp = route[i];
-            ImGui.PushID(i);
-            ImGui.TextUnformatted($"{i + 1}. {wp.Label}（{wp.X:F1}, {wp.Y:F1}, {wp.Z:F1}）");
-
-            var isJumpPoint = wp.IsJumpPoint;
-            if (ImGui.Checkbox("跳躍點##IsJumpPoint", ref isJumpPoint))
-            {
-                wp.IsJumpPoint = isJumpPoint;
-                C.Save();
-            }
-
-            if (wp.IsJumpPoint)
-            {
-                ImGui.SameLine();
-                if (ImGui.SmallButton("移動到跳躍點並跳躍##CliffhangerRouteJump"))
-                {
-                    // Without forcing these on, OnUpdate's `inGate` check (real
-                    // GATE state OR TestRunActive) can be false while just testing the route outside
-                    // an actual run, so it exits before ever reaching the manual-move logic at all.
-                    CliffhangerAutomation.TestRunActive = true;
-                    C.SetModuleEnabled(ModuleNames.Cliffhanger, true);
-                    CliffhangerAutomation.TryMoveNowToAndJump(new(wp.X, wp.Y, wp.Z));
-                }
-            }
-            else
-            {
-                ImGui.SameLine();
-                if (ImGui.SmallButton("立即移動##CliffhangerRouteMove"))
-                {
-                    CliffhangerAutomation.TestRunActive = true;
-                    C.SetModuleEnabled(ModuleNames.Cliffhanger, true);
-                    CliffhangerAutomation.TryMoveNowTo(new(wp.X, wp.Y, wp.Z));
-                }
-            }
-
-            ImGui.SameLine();
-            if (ImGui.SmallButton("刪除"))
-            {
-                route.RemoveAt(i);
-                C.Save();
-                ImGui.PopID();
-                break;
-            }
-
-            ImGui.PopID();
-        }
-
-        if (ImGui.Button("新增目前位置到路線結尾##AddCliffhangerRoutePoint"))
-        {
-            if (Player.Available)
-            {
-                route.Add(new()
-                {
-                    X = Player.Position.X, Y = Player.Position.Y, Z = Player.Position.Z,
-                    Label = route.Count == 0 ? "起點" : $"路點 {route.Count + 1}"
-                });
-                C.Save();
-            }
-        }
-        ImGui.SameLine();
-        if (ImGui.Button("清空路線##ClearCliffhangerRoute"))
-        {
-            route.Clear();
-            C.Save();
-        }
     }
 
     private static void DrawSliceIsRightPanel()

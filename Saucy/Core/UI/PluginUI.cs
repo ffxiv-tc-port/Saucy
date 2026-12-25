@@ -43,7 +43,6 @@ public unsafe partial class PluginUI : Window
     ];
 
     private static int _lastMgp = -1;
-    private static bool _attemptedCliffhangerRouteAutoLoad;
     private static long _lastMgpIncreaseMs;
     private NavItem _selectedNav = NavItem.TripleTriad;
     private SaucyTheme.ThemeScope? _themeScope;
@@ -355,8 +354,6 @@ public unsafe partial class PluginUI : Window
         });
 
         ImGuiLayout.DrawCollapsingSection("Triple Triad 棋盤記憶體", ImGuiTreeNodeFlags.DefaultOpen, DrawTriadBoardMemoryDebug);
-
-        ImGuiLayout.DrawCollapsingSection("搶救小雛鳥大作戰 路徑記錄", ImGuiTreeNodeFlags.DefaultOpen, DrawCliffhangerRecorder);
     }
 
     /// <summary>
@@ -471,7 +468,7 @@ public unsafe partial class PluginUI : Window
         if (TcUi.Hovered())
         {
             TcUi.Tooltip("Saucy 替你跟報名 NPC 互動之後，等對話結束就走回最近的活動解說員等下一場；\n" +
-                         "開著搶救小雛鳥大作戰的自動移動（讓 Saucy 代玩）時，改成這場結束後才走。只在該模組啟用時生效。\n" +
+                         "這一場按了搶救小雛鳥大作戰的「開始自動攀登」（讓 Saucy 代玩）時，改成這場結束後才走。只在該模組啟用時生效。\n" +
                          "只走過去、不對話；自己移動會先讓位，/saucy stop 或急停會取消。");
         }
         if (GateScheduleAutomation.IsReturningAfterGate)
@@ -610,64 +607,6 @@ public unsafe partial class PluginUI : Window
             ImGui.Text(card.HasCard
                 ? $"  格 {i} @0x{cardAddr:X}: owner={card.CardOwner} U{card.NumSideU} L{card.NumSideL} D{card.NumSideD} R{card.NumSideR} rarity={card.CardRarity} type={card.CardType}"
                 : $"  格 {i} @0x{cardAddr:X}: 空");
-        }
-    }
-
-    private static void DrawCliffhangerRecorder()
-    {
-        // Plugin reload clears in-memory Points, which disables "匯出路線 JSON" even though a real
-        // recording from earlier this session already exists on disk — recover
-        // it automatically (once) so the button reflects reality instead of looking permanently
-        // broken. Guarded by a one-shot flag rather than re-checking every draw call/frame.
-        if (!_attemptedCliffhangerRouteAutoLoad && Cliffhanger.CliffhangerRecorder.Points.Count == 0 &&
-            !Cliffhanger.CliffhangerRecorder.IsRecording)
-        {
-            _attemptedCliffhangerRouteAutoLoad = true;
-            Cliffhanger.CliffhangerRecorder.TryLoadLatestExportedRoute();
-        }
-
-        var recording = Cliffhanger.CliffhangerRecorder.IsRecording;
-        using (ImRaii.Disabled(recording))
-        {
-            if (ImGui.Button("開始記錄##Cliffhanger"))
-            {
-                Cliffhanger.CliffhangerRecorder.StartRecording();
-            }
-        }
-        ImGui.SameLine();
-        using (ImRaii.Disabled(!recording))
-        {
-            if (ImGui.Button("Stop".Loc() + "##Cliffhanger"))
-            {
-                // Export automatically right when recording stops: as two separate manual steps (this button,
-                // then "匯出路線 JSON") the second one is easy to forget.
-                Cliffhanger.CliffhangerRecorder.StopRecording();
-                var path = Cliffhanger.CliffhangerRecorder.Export();
-                Svc.Chat.Print($"[Saucy] 已停止記錄並匯出 搶救小雛鳥大作戰 至：\n{path}");
-            }
-        }
-        ImGui.SameLine();
-        if (ImGui.Button("清除##Cliffhanger"))
-        {
-            Cliffhanger.CliffhangerRecorder.Clear();
-        }
-        SaucyTheme.HelpFold("手動玩一次 搶救小雛鳥大作戰 期間點選「開始記錄」，完成後點「停止」再「匯出」，" +
-                            "由於這關路線固定，錄好一次後可作為之後自動化的參考路線。");
-
-        var count = Cliffhanger.CliffhangerRecorder.Points.Count;
-        var objCount = Cliffhanger.CliffhangerRecorder.Objects.Count;
-        var attempts = Cliffhanger.CliffhangerRecorder.Points.Count > 0
-            ? Cliffhanger.CliffhangerRecorder.Points[^1].AttemptIndex + 1
-            : 0;
-        ImGui.Text($"已記錄玩家座標點數：{count}　附近物件取樣數：{objCount}　偵測到的嘗試次數：{attempts}");
-
-        using (ImRaii.Disabled(count == 0))
-        {
-            if (ImGui.Button("匯出路線 JSON##Cliffhanger"))
-            {
-                var path = Cliffhanger.CliffhangerRecorder.Export();
-                Svc.Chat.Print($"[Saucy] 已匯出 搶救小雛鳥大作戰 記錄至：\n{path}");
-            }
         }
     }
 

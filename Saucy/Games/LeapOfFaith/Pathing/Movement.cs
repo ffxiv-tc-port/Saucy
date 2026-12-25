@@ -11,6 +11,12 @@ public sealed unsafe class Movement
 {
     private const uint JumpGeneralAction = 2;
 
+    private readonly PreciseMovement.Owner owner;
+
+    public Movement() : this(PreciseMovement.Owner.LeapOfFaith) { }
+
+    internal Movement(PreciseMovement.Owner owner) => this.owner = owner;
+
     private bool driving;
     private long inputBaseline;
 
@@ -29,11 +35,11 @@ public sealed unsafe class Movement
         if (worldDirection is { } value && value.LengthSquared() > 1e-6f)
         {
             var unit = Vector2.Normalize(value);
-            PreciseMovement.SetDesiredDirection(PreciseMovement.Owner.LeapOfFaith, new Vector3(unit.X, 0, unit.Y), face: true);
+            PreciseMovement.SetDesiredDirection(owner, new Vector3(unit.X, 0, unit.Y), face: true);
         }
         else
         {
-            PreciseMovement.Release(PreciseMovement.Owner.LeapOfFaith);
+            PreciseMovement.Release(owner);
         }
     }
 
@@ -41,7 +47,7 @@ public sealed unsafe class Movement
     public void Release()
     {
         driving = false;
-        PreciseMovement.Release(PreciseMovement.Owner.LeapOfFaith);
+        PreciseMovement.Release(owner);
     }
 
     /// <summary>按一次跳躍（一般動作 2）。</summary>

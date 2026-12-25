@@ -160,7 +160,7 @@ internal static unsafe partial class GateScheduleAutomation
                 LatchJoinWhileOnStage();
                 if (!walkOffStage && afterJoinArmedAt != 0)
                 {
-                    Svc.Log.Information($"[Saucy] {AfterJoinLabel}：報名後已在場上、而且開著自動移動，改成這場 GATE 結束後再走回");
+                    Svc.Log.Information($"[Saucy] {AfterJoinLabel}：報名後已在場上、而且按了自動攀登，改成這場 GATE 結束後再走回");
                 }
             }
 

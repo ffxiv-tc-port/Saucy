@@ -106,7 +106,7 @@ internal static unsafe partial class GateScheduleAutomation
     }
 
     private static bool IsCliffhangerWalkOffStage() =>
-        !C.GoldSaucerGates.CliffhangerAutoMovement && GateDirector.GetCurrentGate() == Module.GateType.Cliffhanger &&
+        !global::Saucy.Cliffhanger.CliffhangerRouteSession.Armed && GateDirector.GetCurrentGate() == Module.GateType.Cliffhanger &&
         (afterJoinArmedAt != 0 || (afterGateTarget != null && returnLabel == AfterJoinLabel));
 
     private static bool ReturnsAfterJoin(Module.GateType gate) =>

@@ -21,8 +21,8 @@ public class Cliffhanger : Module
         Svc.PluginInterface.UiBuilder.Draw -= Draw;
         PreciseMovement.Release(PreciseMovement.Owner.Cliffhanger);
         GateNpcNavigation.ReleaseIfOwned(GateType.Cliffhanger);
-        // 急停壓住也走這裡：自己送的場內路徑一起收；包起來，停路徑失敗不讓 Disable 半途擲出。
-        ECommons.GenericHelpers.Safe(CliffhangerAutomation.ReleaseOwnNavigation);
+        // 急停壓住也走這裡；包起來，停止失敗不讓 Disable 半途擲出。
+        ECommons.GenericHelpers.Safe(() => CliffhangerRouteSession.Stop("模組已停用"));
     }
 
     // Same settle-window guard already applied to WindBlows/SliceIsRight: right after registering
@@ -33,6 +33,16 @@ public class Cliffhanger : Module
     private void OnUpdate(IFramework _)
     {
         CliffhangerAutomation.OnUpdate();
+
+        try
+        {
+            CliffhangerRouteSession.Update();
+        }
+        catch (System.Exception ex)
+        {
+            Svc.Log.Error(ex, "[搶救小雛鳥大作戰] 自動攀登執行時擲例外，已停止");
+            CliffhangerRouteSession.Stop("執行時發生錯誤，詳情見日誌", true);
+        }
 
         if (GateScheduleAutomation.IsWithinPostJoinSettle(GateType.Cliffhanger, CliffhangerAutomation.PostJoinSettleSeconds))
         {

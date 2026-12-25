@@ -20,7 +20,7 @@ public enum RunState
 }
 
 /// <summary>逐幀執行一條路線。</summary>
-public sealed class Runner(Movement movement)
+public sealed class Runner(Movement movement, JournalChannel? journal = null)
 {
     private const float PassTolerance = 0.3f;
     private const float StopTolerance = 0.12f;
@@ -54,7 +54,8 @@ public sealed class Runner(Movement movement)
     private const float RollBefore = 0.3f;
     private const float RollTurn = 0.3f;
 
-    private readonly MotionRecorder recorder = new();
+    private readonly JournalChannel log = journal ?? Journal.Leap;
+    private readonly MotionRecorder recorder = new(journal ?? Journal.Leap);
     private readonly Queue<Leg> legs = [];
     private Leg? current;
     private string name = string.Empty;
@@ -116,6 +117,33 @@ public sealed class Runner(Movement movement)
         previousTime = -1;
         previous = Svc.Objects.LocalPlayer?.Position ?? default;
         Next();
+    }
+
+    /// <summary>還沒走到的路線點：這一段剩下的，加上之後各段的站位與落點，依序最多 <paramref name="limit"/> 個。</summary>
+    public List<Vector3> Upcoming(int limit)
+    {
+        List<Vector3> points = [];
+        if (State != RunState.Running)
+            return points;
+
+        foreach (var leg in legs.Prepend(current))
+        {
+            IEnumerable<Vector3> part = leg switch
+            {
+                Leg.Walk walk => walk.Points.Skip(ReferenceEquals(leg, current) ? point : 0),
+                Leg.Jump jump => [jump.Leap.Stand, jump.Leap.Landing],
+                Leg.Ride ride => [ride.Stand, ride.Launch.Landing],
+                _ => [],
+            };
+            foreach (var item in part)
+            {
+                points.Add(item);
+                if (points.Count >= limit)
+                    return points;
+            }
+        }
+
+        return points;
     }
 
     public void Cancel()
@@ -266,7 +294,7 @@ public sealed class Runner(Movement movement)
         {
             vaulted = true;
             stuckSince = now;
-            Journal.Write($"被擋住，跳過去：{position:F2}");
+            log.Write($"被擋住，跳過去：{position:F2}");
         }
 
         if (position.Y < MathF.Min(segmentStart, target.Y) - MaxStepDown)
@@ -371,7 +399,7 @@ public sealed class Runner(Movement movement)
             {
                 flightLogged = true;
                 var travelled = new Vector2(position.X - sample.Position.X, position.Z - sample.Position.Z).Length() / (now - sample.Time);
-                Journal.Write($"起跳{(rolling ? "（連跳）" : string.Empty)} 計劃 {plannedSpeed:F2} 實際 {travelled:F2} 蓄力 {pressedAt - pushStarted:F4} 幀 {frame:F4}");
+                log.Write($"起跳{(rolling ? "（連跳）" : string.Empty)} 計劃 {plannedSpeed:F2} 實際 {travelled:F2} 蓄力 {pressedAt - pushStarted:F4} 幀 {frame:F4}");
             }
 
             // 半空貼著牆時要繼續往前推，升過牆頂才會翻上去。
@@ -440,6 +468,6 @@ public sealed class Runner(Movement movement)
         movement.Release();
         State = state;
         Failure = state == RunState.Failed ? reason : string.Empty;
-        Journal.Write($"{reason}（{current}）：{recorder.Stop(name)}");
+        log.Write($"{reason}（{current}）：{recorder.Stop(name)}");
     }
 }

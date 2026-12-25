@@ -14,7 +14,7 @@ using Dalamud.Game.ClientState.Conditions;
 namespace Saucy.LeapOfFaith.Pathing;
 
 /// <summary>逐幀記錄角色位置，用來量跳躍的真實軌跡。</summary>
-public sealed class MotionRecorder
+public sealed class MotionRecorder(JournalChannel journal)
 {
     private readonly Stopwatch clock = new();
     private readonly StringBuilder lines = new();
@@ -42,16 +42,16 @@ public sealed class MotionRecorder
     public string Stop(string name)
     {
         clock.Reset();
-        var path = Path.Combine(Journal.Folder, $"{name}.csv");
+        var path = Path.Combine(journal.Folder, $"{name}.csv");
         try
         {
-            Directory.CreateDirectory(Journal.Folder);
+            Directory.CreateDirectory(journal.Folder);
             File.WriteAllText(path, lines.ToString());
             return Path.GetFileName(path); // 只回檔名：完整路徑含帳號名，會被寫進 log。
         }
         catch (Exception ex)
         {
-            Svc.Log.Warning(ex, "[登高跳跳樂] 軌跡寫入失敗");
+            Svc.Log.Warning(ex, $"[{journal.Label}] 軌跡寫入失敗");
             return "（軌跡未寫入）";
         }
     }
