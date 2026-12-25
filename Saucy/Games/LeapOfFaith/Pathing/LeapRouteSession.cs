@@ -24,11 +24,8 @@ internal static class LeapRouteSession
     /// <summary>這一場已退回舊的盡力而為移動。</summary>
     public static bool FallbackActive => fallbackContent != 0 && fallbackContent == CourseReader.ContentId;
 
-    /// <summary>這一場被停止／急停過：存檔的「自動移動」這一場也不再開車，下一場、重新勾選或按開始才恢復。</summary>
-    public static bool LegacyHalted => haltedContent != 0 && haltedContent == CourseReader.ContentId;
-
-    /// <summary>解除這一場的停止（使用者重新勾選自動移動時）。</summary>
-    public static void ClearHalt() => haltedContent = 0;
+    /// <summary>這一場被停止／急停過（只給介面顯示）；下一場或按開始就清掉。</summary>
+    public static bool StoppedThisRound => haltedContent != 0 && haltedContent == CourseReader.ContentId;
 
     public static bool CanStart => !IsActive && CourseReader.IsLeapTerritory(Svc.ClientState.TerritoryType) && CourseReader.ContentId != 0;
 
@@ -42,7 +39,7 @@ internal static class LeapRouteSession
         if (!PreciseMovement.IsReady)
         {
             fallbackContent = CourseReader.ContentId;
-            Svc.Chat.Print("[Saucy] 登高跳跳樂：移動接管沒有就緒（特徵碼對不上），這一場改用舊的「自動移動＋跳躍」。要停請用 /saucy stop 或面板的停止鈕。");
+            Svc.Chat.Print("[Saucy] 登高跳跳樂：移動接管沒有就緒（特徵碼對不上），這一場改用舊的簡易移動（朝獎盃走、定時跳）。要停請用 /saucy stop 或面板的停止鈕。");
             return;
         }
 
@@ -51,7 +48,7 @@ internal static class LeapRouteSession
         Pilot.Start();
     }
 
-    /// <summary>停下預算路線，也結束這一場的退回與存檔的自動移動（<see cref="LegacyHalted"/>）。冪等。</summary>
+    /// <summary>停下預算路線，也結束這一場的退回移動。冪等。</summary>
     public static void Stop(string reason)
     {
         fallbackContent = 0;
@@ -107,15 +104,17 @@ internal static class LeapRouteSession
         if (pilot.FallbackRequested && content != 0)
         {
             fallbackContent = content;
-            Svc.Chat.Print($"[Saucy] 登高跳跳樂：預算路線不能用（{pilot.Message}），這一場改用舊的「自動移動＋跳躍」。要停請用 /saucy stop 或面板的停止鈕。");
+            Svc.Chat.Print($"[Saucy] 登高跳跳樂：預算路線不能用（{pilot.Message}），這一場改用舊的簡易移動（朝獎盃走、定時跳）。要停請用 /saucy stop 或面板的停止鈕。");
             return;
         }
 
         Svc.Chat.Print($"[Saucy] 登高跳跳樂預算路線：{pilot.Message}");
     }
 
-    public static void DrawControls()
+    /// <param name="moduleEnabled">登高跳跳樂模組啟用與否：沒啟用時 <see cref="Tick"/> 不會被呼叫，按鈕停用並在列上說明。</param>
+    public static void DrawControls(bool moduleEnabled)
     {
+        ImGui.TextUnformatted("預算路線（自動拿獎盃並跑到終點）");
         var active = IsActive || FallbackActive;
         if (active)
         {
@@ -124,7 +123,7 @@ internal static class LeapRouteSession
         }
         else
         {
-            using (ImRaii.Disabled(!CanStart))
+            using (ImRaii.Disabled(!moduleEnabled || !CanStart))
             {
                 if (ImGui.Button("開始預算路線（本場）##LeapRouteStart"))
                     Start();
@@ -134,18 +133,24 @@ internal static class LeapRouteSession
         if (TcUi.Hovered())
         {
             TcUi.Tooltip("用 SirenBox 預先算好的路線跑這一場：讀遊戲裡這一局的獎盃表，規劃拿獎盃與到終點的路線，自動走、跳、開寶箱。\n" +
-                         "只在登高跳跳樂場內可按；每場都要自己按開始，進場不會自動開始。\n" +
+                         "只在登高跳跳樂場內可按；每場都要自己按開始，進場不會自動開始（「活動解說員排程」頁勾「加入 GATE 時自動開啟對應頁面」，進場會直接打開這一頁）。\n" +
                          "自己按方向鍵就停手交還控制；/saucy stop 急停。\n" +
-                         "讀不到關卡資料或路線跑不通時，這一場改用「自動移動＋跳躍」的舊做法（聊天欄會說明原因）。");
+                         "讀不到關卡資料或路線跑不通時，這一場改用舊的簡易移動：朝看得到的獎盃或終點走、看藍色軌道起跳，沒有碰撞偵測、可能摔落（聊天欄會說明原因）。");
         }
 
         ImGui.SameLine();
         if (FallbackActive)
-            SaucyTheme.TextMuted("已退回舊做法（這一場）");
-        else if (LegacyHalted)
+            SaucyTheme.TextMuted("已退回舊的簡易移動（這一場）");
+        else if (StoppedThisRound)
             SaucyTheme.TextMuted("已停止（這一場）");
         else if (autopilot is { } pilot && pilot.Phase != LeapPhase.Idle)
             ImGui.TextUnformatted(pilot.Message);
+        else if (!moduleEnabled)
+            SaucyTheme.TextMuted("未啟用：先勾上面的「啟用」");
+        else if (!CourseReader.IsLeapTerritory(Svc.ClientState.TerritoryType))
+            SaucyTheme.TextMuted("進入登高跳跳樂後才能按");
+        else if (CourseReader.ContentId == 0)
+            SaucyTheme.TextMuted("關卡資料讀取中");
         else
             SaucyTheme.TextMuted("未啟動");
     }

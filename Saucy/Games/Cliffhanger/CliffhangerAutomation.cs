@@ -32,31 +32,6 @@ internal static unsafe class CliffhangerAutomation
     public static Vector3? NearestBombPosition { get; private set; }
     public static IReadOnlyList<Vector3> AllBombPositions { get; private set; } = [];
 
-    // Diagnostic-only — measured real-world speed (m/s) each tick, for comparing against
-    // PreciseMovement.LastCommandedMagnitude in the debug panel: if the commanded magnitude stays
-    // at 1 (full speed) while this measured speed visibly drops, the deceleration is coming from
-    // the game engine itself (e.g. resolving our command as more strafe than forward run), not from
-    // our own speed-scaling code.
-    public static float MeasuredSpeed { get; private set; }
-    private static Vector3? lastMeasuredPosition;
-    private static DateTime lastMeasuredUtc;
-
-    private static void UpdateMeasuredSpeed()
-    {
-        var now = DateTime.UtcNow;
-        if (lastMeasuredPosition is { } lastPos)
-        {
-            var dt = (now - lastMeasuredUtc).TotalSeconds;
-            if (dt > 0.001)
-            {
-                MeasuredSpeed = Vector3.Distance(Player.Position, lastPos) / (float)dt;
-            }
-        }
-
-        lastMeasuredPosition = Player.Position;
-        lastMeasuredUtc = now;
-    }
-
     // How long the nearest bomb has existed — a freshly-spawned bomb doesn't explode immediately,
     // so it's safe to just run past; only one that's "been around a while" is actually close to
     // going off and worth avoiding. Reuses the same tunable "炸彈標示顯示時間" slider as the age
@@ -194,50 +169,6 @@ internal static unsafe class CliffhangerAutomation
         return true;
     }
 
-    // Chains the 3 recorded points (start -> jump point+jump -> next
-    // start) into a single click instead of pressing each of the 3 test buttons in order by hand.
-    // 0 = not running; 1/2/3 = currently walking to/attempting the corresponding step.
-    private static int sequentialTestStep;
-    private static Vector3 sequentialJump, sequentialNextStart;
-
-    public static void StartSequentialJumpTest(Vector3 start, Vector3 jump, Vector3 nextStart)
-    {
-        sequentialJump = jump;
-        sequentialNextStart = nextStart;
-        sequentialTestStep = 1;
-        TryMoveNowTo(start);
-    }
-
-    public static bool IsSequentialTestRunning => sequentialTestStep > 0;
-
-    /// <summary>Called whenever a manual move/jump step just completed — moves on to the next of
-    /// the 3 recorded points if a sequential test is running.</summary>
-    private static void AdvanceSequentialTest()
-    {
-        switch (sequentialTestStep)
-        {
-            case 1:
-                sequentialTestStep = 2;
-                TryMoveNowToAndJump(sequentialJump);
-                break;
-            case 2:
-                sequentialTestStep = 3;
-                TryMoveNowTo(sequentialNextStart);
-                break;
-            case 3:
-                sequentialTestStep = 0;
-                break;
-        }
-    }
-
-    public static string SequentialTestStatus => sequentialTestStep switch
-    {
-        1 => "前往跳躍起點...",
-        2 => "前往跳躍點並跳躍...",
-        3 => "前往跳躍後起點...",
-        _ => "未執行"
-    };
-
     /// <summary>Re-asserts the manual move destination every tick (rather than a single
     /// fire-and-forget call) until the player arrives or it times out. Returns true while a manual
     /// move is active, so OnUpdate can skip the rest of the automation loop for this tick.</summary>
@@ -255,7 +186,6 @@ internal static unsafe class CliffhangerAutomation
         {
             manualMoveDestination = null;
             ReleaseKeys();
-            sequentialTestStep = 0;
             // Returning false here would let OnUpdate fall through to the auto-route logic THIS SAME TICK (TestRunActive
             // turning on to make this button work at all also resets routeIndex back to the route's first point), so a
             // manual move that just finished/expired could immediately start walking toward whatever routeIndex points
@@ -268,7 +198,6 @@ internal static unsafe class CliffhangerAutomation
         {
             manualMoveDestination = null;
             ReleaseKeys();
-            AdvanceSequentialTest();
             return true;
         }
 
@@ -282,10 +211,8 @@ internal static unsafe class CliffhangerAutomation
                 // Returning false here (as if no manual move were active anymore) would let OnUpdate fall through to its
                 // other branches THIS SAME TICK, which (finding no route/replay/target active) call ReleaseKeys() — zeroing
                 // the movement command for exactly the one frame the jump fired on, so the jump comes out short. Return
-                // true so the full-speed command set by SteerByKeysToward stays intact through the liftoff frame;
-                // AdvanceSequentialTest already queued the next move, which TickManualMove picks up next tick.
+                // true so the full-speed command set by SteerByKeysToward stays intact through the liftoff frame.
                 manualMoveDestination = null;
-                AdvanceSequentialTest();
             }
             return true;
         }
@@ -338,8 +265,6 @@ internal static unsafe class CliffhangerAutomation
             ReleaseKeys();
             return;
         }
-
-        UpdateMeasuredSpeed();
 
         // A fixed time delay alone doesn't guarantee the navmesh has actually finished (re)building for the new
         // area; if vnavmesh reports itself not ready yet, any path it computes (or floor query the precise steering

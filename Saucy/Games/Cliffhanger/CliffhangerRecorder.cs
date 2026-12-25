@@ -16,7 +16,7 @@ namespace Saucy.Cliffhanger;
 /// per the user's description, so a single recorded run should be directly replayable — this tool
 /// captures that reference run so the real route/obstacle DataIds can be identified from real data
 /// instead of guessed. CliffhangerAutomation replays it via BuildReplayRoute; recording is driven from the
-/// Debug tab, mirroring LeapOfFaithRecorder.
+/// Debug tab.
 /// </summary>
 internal static class CliffhangerRecorder
 {

@@ -81,7 +81,7 @@ internal static unsafe class LeapOfFaithDetection
 /// </summary>
 internal static unsafe class LeapOfFaithAutomation
 {
-    // Identified from real recordings (see LeapOfFaithRecorder): 6 bronze cactuar instances all
+    // Identified from real recordings: 6 bronze cactuar instances all
     // share DataId 2009590, silver share 2009589, the single gold is 2009588, and the finish
     // marker is named "終點" under DataId 2009601. Internal (not private) since
     // LeapOfFaithPlatformObserver also needs these to recognize a deliberate "safe detour back to
@@ -207,9 +207,8 @@ internal static unsafe class LeapOfFaithAutomation
         FindTarget();
         CheckStandingOnTarget();
 
-        // 預算路線接管中由它開車；它退回時這一場照舊移動跑（不看自動移動開關）；這一場停止／急停過就連存檔的自動移動也不開。
-        var legacyWanted = (C.GoldSaucerGates.LeapOfFaithAutoMovement && !Pathing.LeapRouteSession.LegacyHalted) || Pathing.LeapRouteSession.FallbackActive;
-        if (!legacyWanted || Pathing.LeapRouteSession.IsActive || LeapOfFaithQuickExit.HoldsMovement)
+        // 舊移動只當預算路線的退路：預算路線接管中由它開車，它這一場退回時才由這裡開車。
+        if (!Pathing.LeapRouteSession.FallbackActive || Pathing.LeapRouteSession.IsActive || LeapOfFaithQuickExit.HoldsMovement)
         {
             ReleaseKeys();
             return;

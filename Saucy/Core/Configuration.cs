@@ -233,8 +233,6 @@ public class Configuration : IPluginConfiguration
 public class GoldSaucerGateSettings
 {
     public bool WindBlowsAutoMovement { get; set; } = true;
-    public bool LeapOfFaithAutoMovement { get; set; }
-    public float LeapOfFaithJumpIntervalSeconds { get; set; } = 1.2f;
 
     /// <summary>登高跳跳樂預算路線：沒有可用的現成路線圖時現場讀碰撞計算。預設關；目前介面不提供、執行期也不讀（記憶體寫入計畫待裁）。</summary>
     public bool LeapOfFaithRouteLiveCapture { get; set; }
@@ -332,14 +330,6 @@ public class GoldSaucerGateSettings
     // for this GATE) and only taking precise steering control at a jump point. Much more precise than
     // deriving jump timing/direction from a dense auto-recording.
     public List<CliffhangerRouteWaypoint> CliffhangerRoute { get; set; } = [];
-    public bool CliffhangerRouteAutoNavigate { get; set; } = true;
-
-    // 3-point unit test for jump mechanics (Debug tab): the pre-jump approach start, the actual jump takeoff
-    // point, and where the NEXT segment should start after landing — enough to isolate and tune one jump
-    // segment at a time without touching the real route.
-    public CliffhangerJumpTestSpot CliffhangerJumpTestStart { get; set; } = new();
-    public CliffhangerJumpTestSpot CliffhangerJumpTestJump { get; set; } = new();
-    public CliffhangerJumpTestSpot CliffhangerJumpTestNextStart { get; set; } = new();
 
     public bool AutoOpenUiOnGateJoin { get; set; } = true;
 
@@ -391,15 +381,6 @@ public class GateNpcSpot
     public float Z { get; set; }
     public uint DataId { get; set; }
     public string NpcName { get; set; } = "";
-}
-
-[Serializable]
-public class CliffhangerJumpTestSpot
-{
-    public bool Recorded { get; set; }
-    public float X { get; set; }
-    public float Y { get; set; }
-    public float Z { get; set; }
 }
 
 [Serializable]

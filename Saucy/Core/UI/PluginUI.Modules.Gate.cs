@@ -220,25 +220,13 @@ public unsafe partial class PluginUI
 
         SaucyTheme.HelpFold("開啟後會在畫面上標出目前偵測到的終點或仙人掌盃位置與距離。");
 
+        // 模組沒啟用也畫出來（停用＋原因），使用者才找得到這個功能。
+        ImGui.Dummy(new(0, 4));
+        global::Saucy.LeapOfFaith.Pathing.LeapRouteSession.DrawControls(enabled);
+
         if (enabled)
         {
             using var indent = ImRaii.PushIndent();
-            var autoMove = C.GoldSaucerGates.LeapOfFaithAutoMovement;
-            if (ImGui.Checkbox("自動移動＋跳躍（實驗性）##LeapOfFaithAuto", ref autoMove))
-            {
-                C.GoldSaucerGates.LeapOfFaithAutoMovement = autoMove;
-                C.Save();
-                global::Saucy.LeapOfFaith.Pathing.LeapRouteSession.ClearHalt();
-            }
-
-            if (autoMove)
-            {
-                SaucyTheme.TextMuted("沒有跳台碰撞偵測，只會朝目標方向移動並定時跳躍，可能會摔落，請留意。");
-                SaucyTheme.TextMuted("跳躍時機改為觀察已記錄的藍色軌道自動判斷，不再是固定間隔。");
-            }
-
-            global::Saucy.LeapOfFaith.Pathing.LeapRouteSession.DrawControls();
-
             var quickExit = C.GoldSaucerGates.LeapOfFaithQuickExit;
             if (ImGui.Checkbox("提早退出任務（拿最低獎勵）###LeapOfFaithQuickExit", ref quickExit))
             {
@@ -257,7 +245,7 @@ public unsafe partial class PluginUI
                 }
                 ImGuiLayout.SaveConfigWhenEditEnds();
 
-                SaucyTheme.TextMuted("從入場、角色出現後開始算；等待期間自動移動＋跳躍會停手。");
+                SaucyTheme.TextMuted("從入場、角色出現後開始算；等待期間預算路線會停下。");
                 SaucyTheme.TextMuted("等待期間自己移動或 /saucy stop 就取消這一場的退出。");
                 SaucyTheme.TextMuted("用副本選單的「退出任務」退出；確認框由 Saucy 按（先請 YesAlready 讓開，請不動就不按）。");
                 SaucyTheme.TextMuted(LeapOfFaithQuickExit.StatusText);
@@ -312,17 +300,6 @@ public unsafe partial class PluginUI
         if (TcUi.Hovered())
         {
             TcUi.Tooltip("清掉舊版偵測邏輯留下的雜訊點（例如深淵/半空中的點），之後會用新邏輯重新累積。");
-        }
-
-        // Checks live whether vnavmesh's navmesh actually has floor data over Leap of Faith's platforms
-        // (its navmesh is baked from static collision and these platforms may be dynamic/instance-only).
-        ImGui.Dummy(new(0, 4));
-        SaucyTheme.TextMuted($"vnavmesh 已安裝：{Vnavmesh.IsInstalled}　導航就緒：{Vnavmesh.IsNavReady()}");
-        if (Vnavmesh.IsInstalled && Player.Available)
-        {
-            var floorHere = Vnavmesh.TryGetPointOnFloor(Player.Position, allowUnlandable: false, halfExtentXz: 2f);
-            var floorText = floorHere is { } f ? $"有 (Y={f.Y:F1}，玩家 Y={Player.Position.Y:F1})" : "沒有";
-            SaucyTheme.TextMuted($"vnavmesh 在玩家目前位置查得到地板：{floorText}");
         }
     }
 
