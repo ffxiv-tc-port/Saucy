@@ -65,7 +65,12 @@ public class UIStateTriadGame : IEquatable<UIStateTriadGame>
     public UIStateTriadCard[] blueDeck = new UIStateTriadCard[5];
     public UIStateTriadCard[] board = new UIStateTriadCard[9];
     public bool isPlayerTurn;
+    /// <summary>只代表「PvP 鈕可見」；與紅方名字讀不讀得到無關。</summary>
     public bool isPvP;
+
+    /// <summary><see cref="redPlayerDesc"/> 來自紅方名字區本身；false＝名字區讀不到、改收全視窗可見文字（後備）。</summary>
+    public bool redNameFromPanel;
+
     public byte move;
     public UIStateTriadCard[] redDeck = new UIStateTriadCard[5];
     public List<string> redPlayerDesc = [];
@@ -79,7 +84,8 @@ public class UIStateTriadGame : IEquatable<UIStateTriadGame>
             return false;
         }
 
-        if (move != other.move || isPlayerTurn != other.isPlayerTurn || turnBannerVisible != other.turnBannerVisible)
+        if (move != other.move || isPlayerTurn != other.isPlayerTurn || turnBannerVisible != other.turnBannerVisible ||
+            isPvP != other.isPvP || redNameFromPanel != other.redNameFromPanel)
         {
             return false;
         }

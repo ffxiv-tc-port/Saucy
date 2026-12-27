@@ -45,8 +45,19 @@ public class TriadNpc
             var maxMatchLen = 15;
             var partialPattern = (namePattern.Length < maxMatchLen) ? namePattern : namePattern[..maxMatchLen].TrimEnd('*').TrimEnd('.');
             NamePartialRegex = new(partialPattern, regexOptions);
+
+            var literalParts = Regex.Split(NormalizeNameForMatch(Name), "\\[[a-z]+\\]");
+            NameFullRegex = new("^" + string.Join(".*", Array.ConvertAll(literalParts, Regex.Escape)) + "$", regexOptions);
         }
     }
+
+    /// <summary>錨定的完整名字比對（標記以外逐字）；只給「證明對手是 NPC」用，刻意不做前綴或子字串比對。</summary>
+    public Regex NameFullRegex;
+
+    internal bool IsExactNormalizedName(string normalizedTestName) =>
+        NameFullRegex != null
+            ? NameFullRegex.IsMatch(normalizedTestName)
+            : NpcNameText.Normalize(Name).Equals(normalizedTestName, StringComparison.OrdinalIgnoreCase);
 
     // 兩邊都經過 NpcNameText.Normalize：7.25 前的舊中間點寫法與新寫法視為同一個名字。
     // 非 ASCII 名字的 ToLowerInvariant 每次都配置新字串，逐一比對整份清單時先正規化一次再傳 *Normalized。
@@ -144,6 +155,26 @@ public class TriadNpcDB
         foreach (var x in SnapshotNpcs())
         {
             if (x != null && x.IsMatchingNormalizedNameStart(normalized))
+            {
+                return x;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>完整名字（錨定）命中的第一個 NPC；空白或沒有完全相同的名字回 null。</summary>
+    public TriadNpc FindExactName(string testName)
+    {
+        if (string.IsNullOrWhiteSpace(testName))
+        {
+            return null;
+        }
+
+        var normalized = TriadNpc.NormalizeNameForMatch(testName);
+        foreach (var x in SnapshotNpcs())
+        {
+            if (x != null && x.IsExactNormalizedName(normalized))
             {
                 return x;
             }

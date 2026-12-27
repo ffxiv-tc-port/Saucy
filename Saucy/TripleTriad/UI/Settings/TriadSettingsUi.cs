@@ -70,6 +70,18 @@ internal static class TriadSettingsUi
             ("Shows a searchable card list beside the Gold Saucer card UI, including Edit Deck (TriadBuddy-style [No.1] ordering). " +
             "Also shows NPC search on the main card collection screen.").Loc());
 
+        var pvpMoveHint = C.TriadPvPMoveHint;
+        if (ImGui.Checkbox("Move hints in matches against players".Loc(), ref pvpMoveHint))
+        {
+            C.TriadPvPMoveHint = pvpMoveHint;
+            C.Save();
+        }
+
+        ImGui.SameLine();
+        ImGuiComponents.HelpMarker(
+            ("Off by default. When the opponent is another player, or Saucy cannot confirm it is an NPC, outlines the suggested card and board slot only. " +
+            "It never plays a card, picks a deck, accepts a challenge or rematches for you. The opponent's hidden cards are guessed, so the hint can be wrong.").Loc());
+
         ImGui.Dummy(new(0, 4));
 
         SaucyTheme.DrawCard("Deck".Loc(), null, DrawDeckBody);

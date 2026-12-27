@@ -12,6 +12,12 @@ internal static class TriadAutomator
             return;
         }
 
+        // 下面每一條會按東西的路徑（選牌組、報名、落子、再戰、關窗）都在這道閘門之後。
+        if (TriadOpponentGate.BlocksAutomation())
+        {
+            return;
+        }
+
         TriadCardFarmSession.TickVerificationCycle();
 
         if (TriadRun.preGameDecks.Count > 0 && C.UseSimmedDeck)

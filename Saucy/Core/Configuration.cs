@@ -40,6 +40,9 @@ public class Configuration : IPluginConfiguration
 
     public bool LogOutAfterTriadRun { get; set; }
 
+    /// <summary>對手不是已證明的 NPC（玩家或判斷不出）時只畫出牌提示；永遠不自動操作。預設關。</summary>
+    public bool TriadPvPMoveHint { get; set; }
+
     public Stats Stats { get; set; } = new();
 
     [JsonIgnore]

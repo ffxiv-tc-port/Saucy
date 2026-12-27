@@ -112,6 +112,7 @@ public sealed partial class Saucy : IDalamudPlugin
         Svc.Framework.Update += RunBot;
         TriadDialogueSkip.RegisterTalkSetupClaim();
         Svc.PluginInterface.UiBuilder.Draw += ObjectDebugOverlay.Draw;
+        Svc.PluginInterface.UiBuilder.Draw += TriadPvPHintOverlay.Draw;
         PreciseMovement.Init();
         _stopAllIpc = new();
     }
@@ -138,6 +139,7 @@ public sealed partial class Saucy : IDalamudPlugin
         Svc.PluginInterface.UiBuilder.OpenMainUi -= EzConfigGui.Open;
         Svc.Framework.Update -= RunBot;
         Svc.PluginInterface.UiBuilder.Draw -= ObjectDebugOverlay.Draw;
+        Svc.PluginInterface.UiBuilder.Draw -= TriadPvPHintOverlay.Draw;
         // 確認框防重按閘門掛著 AddonLifecycle 監聽器：在 ECommonsMain.Dispose() 之前拆乾淨，
         // 不留任何指向本組件的委派。
         AddonPressGuard.ForceTeardown();

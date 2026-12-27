@@ -92,12 +92,14 @@ public class UIReaderTriadGame : IUIReader
 
         using var nodeArrL0 = GUINodeUtils.BorrowImmediateChildNodes(addon->AtkUnitBase.RootNode);
         newState.redPlayerDesc = GetUIDescriptionRedPlayer(nodeArrL0);
-        if (newState.redPlayerDesc.Count == 0)
+        newState.redNameFromPanel = newState.redPlayerDesc.Count > 0;
+        if (!newState.redNameFromPanel)
         {
+            // 後備文字只拿來比對 NPC 名字；它幾乎永遠非空，不可再參與 isPvP（否則 PvP 鈕形同虛設）。
             newState.redPlayerDesc = CollectVisibleNpcCandidateText(addon->AtkUnitBase.RootNode);
         }
         newState.rules = GetUIDescriptionRules(nodeArrL0);
-        newState.isPvP = GetUIStatePvP(nodeArrL0) && newState.redPlayerDesc.Count == 0;
+        newState.isPvP = GetUIStatePvP(nodeArrL0);
 
         for (var idx = 0; idx < 5; idx++)
         {
