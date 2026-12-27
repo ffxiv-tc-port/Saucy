@@ -24,6 +24,7 @@ public sealed partial class Saucy
             GateScheduleAutomation.Tick();
             GateSlotLedger.Tick();
             TriadOptimizedDeckCacheStore.TickCharacter();
+            TriadOpponentGate.ObserveDialogue();
             TriadMapNavigation.Tick();
 
             var deltaSeconds = (float)framework.UpdateDelta.TotalSeconds;

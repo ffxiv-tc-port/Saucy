@@ -214,7 +214,7 @@ internal static unsafe class TriadDialogueSkip
         }
 
         if (SelectYesnoHelper.TryGetVisible(out var blockingYesno) &&
-            !SelectYesnoHelper.ShouldPressTriadYesno(blockingYesno))
+            (!SelectYesnoHelper.ShouldPressTriadYesno(blockingYesno) || !TriadOpponentGate.AllowsTriadYesno(blockingYesno)))
         {
             return;
         }
@@ -241,6 +241,11 @@ internal static unsafe class TriadDialogueSkip
 
         if (QuestDialogueGuard.ShouldBlockYesno(
             TriadNpcGate.IsTargeting() || TriadNpcGate.IsInDialogueFlow()))
+        {
+            return;
+        }
+
+        if (!TriadOpponentGate.AllowsTriadYesno(yesno))
         {
             return;
         }

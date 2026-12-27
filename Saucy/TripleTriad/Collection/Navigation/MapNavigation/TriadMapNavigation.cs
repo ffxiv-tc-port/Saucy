@@ -337,6 +337,7 @@ internal static unsafe partial class TriadMapNavigation
             }
 
             if (SelectYesnoHelper.TryGetTriadYesno(out var talkYesno) &&
+                TriadOpponentGate.AllowsTriadYesno(talkYesno) &&
                 SelectYesnoHelper.PressYes(talkYesno))
             {
                 TriadNpcGate.MarkDialogueFlow();
@@ -365,6 +366,7 @@ internal static unsafe partial class TriadMapNavigation
         }
 
         if (SelectYesnoHelper.TryGetTriadYesno(out var yesno) &&
+            TriadOpponentGate.AllowsTriadYesno(yesno) &&
             SelectYesnoHelper.PressYes(yesno))
         {
             TriadNpcGate.MarkDialogueFlow();

@@ -1,4 +1,7 @@
+using Dalamud.Game.ClientState.Objects.Enums;
 using Dalamud.Game.ClientState.Objects.SubKinds;
+using FFXIVClientStructs.FFXIV.Client.UI;
+using Saucy.Framework;
 using ECommons.LanguageHelpers;
 using System;
 namespace Saucy.TripleTriad;
@@ -20,6 +23,7 @@ internal static class TriadOpponentGate
 {
     private const long FlowResetMs = 5000;
     private const long SettleMs = 1500;
+    private const long NpcDialogueFreshMs = 5000;
 
     private enum Phase
     {
@@ -46,6 +50,12 @@ internal static class TriadOpponentGate
     private static bool boardSeenInSegment;
     private static bool segmentChatShown;
     private static bool segmentPrepLogged;
+
+    private static long lastNpcDialogueMs = long.MinValue / 2;
+    private static string targetNameChecked = "";
+    private static long targetCheckedMs = long.MinValue / 2;
+    private static TriadNpc? targetNpc;
+    private static nint yesnoReportedAddr;
 
     private static TriadOpponentVerdict verdict;
     private static string basis = "";
@@ -84,6 +94,79 @@ internal static class TriadOpponentGate
         }
 
         return blocks;
+    }
+
+    /// <summary>每幀呼叫：NPC 對話（Talk／NPC 選單）開著且目標是幻卡 NPC 時記下時間；沒有幻卡確認框時重置確認框的提示狀態。</summary>
+    public static unsafe void ObserveDialogue()
+    {
+        if (!SelectYesnoHelper.TryGetTriadYesno(out _))
+        {
+            yesnoReportedAddr = 0;
+        }
+
+        if ((TalkHelper.IsVisible() || SelectStringHelper.IsNpcListMenuVisible()) && ResolveTargetNpc(out _) != null)
+        {
+            lastNpcDialogueMs = Environment.TickCount64;
+        }
+    }
+
+    /// <summary>
+    /// 按九宮幻卡確認框「是」之前呼叫：目標（或軟目標）是完整名字命中的幻卡 NPC、不是玩家，且 Talk 開著或剛跟它開過對話才放行。
+    /// 玩家發來的挑戰框不經過 NPC 對話，所以就算目標還停在剛對戰完的 NPC 也不放行。擋下時每個確認框記一行 Information、聊天欄提示一次；不看 PvP 提示開關。
+    /// </summary>
+    public static unsafe bool AllowsTriadYesno(AddonSelectYesno* yesno)
+    {
+        var npc = ResolveTargetNpc(out var desc);
+        var talkOpen = TalkHelper.IsVisible();
+        var fresh = talkOpen || Environment.TickCount64 - lastNpcDialogueMs <= NpcDialogueFreshMs;
+        if (npc != null && fresh)
+        {
+            return true;
+        }
+
+        if ((nint)yesno != yesnoReportedAddr)
+        {
+            yesnoReportedAddr = (nint)yesno;
+            Svc.Log.Information($"[TriadOpponentGate] 九宮幻卡確認框：{desc}｜Talk 開著：{YesNo(talkOpen)}｜{NpcDialogueFreshMs / 1000} 秒內跟幻卡 NPC 開過對話：{YesNo(fresh)}｜不自動按「是」");
+            Svc.Chat.Print("[Saucy] " + "Triple Triad: cannot confirm this challenge prompt comes from an NPC, so it will not be accepted automatically.".Loc());
+        }
+
+        return false;
+    }
+
+    // 同一幀讀完就丟、不保存目標物件；沒命中的名字隔 1 秒才重查，避免對話中每幀掃 NPC 表。
+    private static TriadNpc? ResolveTargetNpc(out string desc)
+    {
+        var obj = Svc.Targets.Target ?? Svc.Targets.SoftTarget;
+        if (obj == null)
+        {
+            desc = "沒有目標";
+            return null;
+        }
+
+        if (obj is IPlayerCharacter || obj.ObjectKind == ObjectKind.Player)
+        {
+            desc = "目標是玩家";
+            return null;
+        }
+
+        if (obj.ObjectKind != ObjectKind.EventNpc)
+        {
+            desc = $"目標種類 {obj.ObjectKind}";
+            return null;
+        }
+
+        var name = obj.Name.TextValue;
+        var now = Environment.TickCount64;
+        if (name != targetNameChecked || (targetNpc == null && now - targetCheckedMs > 1000))
+        {
+            targetNameChecked = name;
+            targetCheckedMs = now;
+            targetNpc = TriadNpcDB.Get().FindExactName(name);
+        }
+
+        desc = targetNpc != null ? $"目標完整名字命中 {targetNpc.Name}" : "目標名字沒命中幻卡 NPC";
+        return targetNpc;
     }
 
     /// <summary>棋盤上的判定（不寫 log、不提示）；沒有棋盤回 <see cref="TriadOpponentVerdict.Unknown"/>。給出牌提示用。</summary>
