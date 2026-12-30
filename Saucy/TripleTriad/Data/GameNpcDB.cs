@@ -68,12 +68,19 @@ public class GameNpcDB
         }
     }
 
+    /// <summary>上次 <see cref="RefreshBeatenOnce"/> 有 NPC 判不出擊敗過沒（那些 NPC 的 <c>IsBeatenOnce</c> 是 false）。</summary>
+    public bool BeatenOnceUnknown { get; private set; }
+
     public void RefreshBeatenOnce()
     {
+        var unknown = false;
         foreach (var kvp in mapNpcs)
         {
-            kvp.Value.IsBeatenOnce = TriadMemoryReads.IsAvailable &&
-                                     TriadMemoryReads.TryIsNpcBeatenOnce(kvp.Value.triadId);
+            var beaten = TriadMemoryReads.TryIsNpcBeatenOnce(kvp.Value.triadId);
+            unknown |= beaten == null;
+            kvp.Value.IsBeatenOnce = beaten == true;
         }
+
+        BeatenOnceUnknown = unknown;
     }
 }

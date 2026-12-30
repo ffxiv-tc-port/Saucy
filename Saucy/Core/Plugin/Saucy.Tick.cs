@@ -25,6 +25,7 @@ public sealed partial class Saucy
             GateScheduleAutomation.Tick();
             GateSlotLedger.Tick();
             TriadOptimizedDeckCacheStore.TickCharacter();
+            TriadMemoryReads.TickBeatenDiag();
             TriadOpponentGate.ObserveDialogue();
             TriadMapNavigation.Tick();
 

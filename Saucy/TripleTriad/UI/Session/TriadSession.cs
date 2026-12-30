@@ -139,7 +139,7 @@ public partial class TriadSession
             return false;
         }
 
-        if (TriadMemoryReads.IsAvailable && TriadMemoryReads.TryIsNpcBeatenOnce(info.triadId))
+        if (TriadMemoryReads.TryIsNpcBeatenOnce(info.triadId) == true)
         {
             return true;
         }

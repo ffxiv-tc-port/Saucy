@@ -627,6 +627,16 @@ public unsafe class TriadCardSearchWindow : Window, IDisposable
             C.Save();
         }
 
+        if (hideNpcBeatenOnce && GameNpcDB.Get().BeatenOnceUnknown)
+        {
+            ImGui.SameLine();
+            ImGui.TextColored(SaucyTheme.ColorOr(SaucyTheme.BodyText, ImGuiCol.TextDisabled), "?");
+            if (ImGui.IsItemHovered())
+            {
+                ImGui.SetTooltip("Can't tell which NPCs you have beaten, so this filter does not hide them.".Loc());
+            }
+        }
+
         if (ImGui.Checkbox("Hide completed NPCs".Loc(), ref hideNpcCompleted))
         {
             npcFilterDataStale = true;
