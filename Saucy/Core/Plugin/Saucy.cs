@@ -7,6 +7,7 @@ using NAudio.Wave;
 using PunishLib;
 using Saucy.Framework;
 using Saucy.IPC;
+using Saucy.TripleTriad.Hints;
 using System;
 using System.Collections.Specialized;
 using Module = ECommons.Module;

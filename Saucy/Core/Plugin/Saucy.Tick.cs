@@ -1,6 +1,7 @@
 using Dalamud.Game.ClientState.Conditions;
 using Saucy.Framework;
 using Saucy.IPC;
+using Saucy.TripleTriad.Hints;
 using System;
 namespace Saucy;
 

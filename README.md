@@ -83,4 +83,6 @@
 
 授權：AGPL-3.0-or-later（見 LICENSE）。原作 PunishXIV/Saucy 的程式碼依 BSD-3-Clause 授權釋出，其著作權聲明與條款保留在 LICENSE.BSD-3.md。
 
+九宮幻卡有部分程式碼移植自 MgAl2O4 的 [FFTriadBuddyDalamud](https://github.com/MgAl2O4/FFTriadBuddyDalamud) 與 [FFTriadBuddy](https://github.com/MgAl2O4/FFTriadBuddy)（MIT），授權全文見 THIRD-PARTY-NOTICES.md。
+
 登高跳跳樂的預算路線（`Saucy/Games/LeapOfFaith/Pathing/`，含 `Data/` 裡 27 關的現成路線圖與修正）移植自 [extrant/SirenBox](https://github.com/extrant/SirenBox)（commit fa13c10，AGPL-3.0-or-later），已改成台服與 Saucy 用；各檔檔頭標有出處。

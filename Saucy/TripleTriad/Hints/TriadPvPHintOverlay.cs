@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-namespace Saucy.TripleTriad;
+namespace Saucy.TripleTriad.Hints;
 
 /// <summary>
 /// 對玩家（或判斷不出對手）的牌局只畫出牌提示：用自己的盤面記憶與解算器，刻意不碰 <c>TriadRun</c> 的出牌狀態，
