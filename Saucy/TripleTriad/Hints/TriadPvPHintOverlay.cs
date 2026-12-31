@@ -1,5 +1,3 @@
-using Dalamud.Bindings.ImGui;
-using Dalamud.Interface.Utility;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -101,23 +99,7 @@ internal static class TriadPvPHintOverlay
                 return;
             }
 
-            var cardNode = OwnerNode(addon->BlueDeck[hintCardIdx].CardDropControl);
-            var slotNode = OwnerNode(addon->Board[hintBoardIdx].CardDropControl);
-            if (cardNode == null || slotNode == null)
-            {
-                return;
-            }
-
-            var origin = ImGuiHelpers.MainViewport.Pos;
-            var (cardPos, cardSize) = GUINodeUtils.GetNodePosAndSize(cardNode);
-            var (slotPos, slotSize) = GUINodeUtils.GetNodePosAndSize(slotNode);
-            var thickness = 3f * ImGui.GetFontSize() / 16;
-            var color = ImGui.GetColorU32(new Vector4(1f, 0.85f, 0.2f, 1f));
-            var drawList = ImGui.GetForegroundDrawList();
-            drawList.AddRect(origin + cardPos, origin + cardPos + cardSize, color, 4f, ImDrawFlags.None, thickness);
-            drawList.AddRect(origin + slotPos, origin + slotPos + slotSize, color, 4f, ImDrawFlags.None, thickness);
-            drawList.AddLine(origin + cardPos + (cardSize / 2), origin + slotPos + (slotSize / 2), color, thickness);
-            drawList.AddCircleFilled(origin + slotPos + (slotSize / 2), thickness * 2.5f, color);
+            TriadHintDraw.DrawMove(addon, hintCardIdx, hintBoardIdx, new Vector4(1f, 0.85f, 0.2f, 1f));
         }
         catch (Exception ex)
         {
@@ -128,10 +110,6 @@ internal static class TriadPvPHintOverlay
             }
         }
     }
-
-    private static unsafe FFXIVClientStructs.FFXIV.Component.GUI.AtkResNode* OwnerNode(
-        FFXIVClientStructs.FFXIV.Component.GUI.AtkComponentBase* component) =>
-        component == null || component->OwnerNode == null ? null : &component->OwnerNode->AtkResNode;
 
     private static void ClearHint()
     {

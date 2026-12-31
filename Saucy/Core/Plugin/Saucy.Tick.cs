@@ -32,6 +32,8 @@ public sealed partial class Saucy
             var deltaSeconds = (float)framework.UpdateDelta.TotalSeconds;
             uiReaderScheduler.Update(deltaSeconds);
             TriadPvPHintOverlay.Tick();
+            TriadNpcMoveHintOverlay.Tick();
+            TriadBuddyImport.Tick();
             if (uiReaderPrep.HasMatchRequestUI || uiReaderPrep.HasDeckSelectionUI ||
                 TriadUiState.IsMatchRegistrationVisible() || TriadUiState.IsPrepDeckSelectVisible())
             {
