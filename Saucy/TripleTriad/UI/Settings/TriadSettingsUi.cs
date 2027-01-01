@@ -93,7 +93,12 @@ internal static class TriadSettingsUi
         ImGui.SameLine();
         ImGuiComponents.HelpMarker(
             ("Off by default. When the opponent is another player, or Saucy cannot confirm it is an NPC, outlines the suggested card and board slot only. " +
-            "It never plays a card, picks a deck, accepts a challenge or rematches for you. The opponent's hidden cards are guessed, so the hint can be wrong.").Loc());
+            "It never plays a card, picks a deck, accepts a challenge or rematches for you. The opponent's hidden cards are guessed unless you enter them below, so the hint can be wrong. A small panel by the board shows which side you are on, the chance to win and the opponent's best answer.").Loc());
+
+        if (C.TriadPvPMoveHint)
+        {
+            TriadPvpOpponentDeckUi.Draw();
+        }
 
         ImGui.Dummy(new(0, 4));
 

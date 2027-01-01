@@ -43,6 +43,9 @@ public class Configuration : IPluginConfiguration
     /// <summary>對手不是已證明的 NPC（玩家或判斷不出）時只畫出牌提示；永遠不自動操作。預設關。</summary>
     public bool TriadPvPMoveHint { get; set; }
 
+    /// <summary>手填的對手牌組（卡片 ID，最多 5 張），只給對玩家牌局的出牌提示用；空的＝用強卡池猜。</summary>
+    public List<int> TriadPvpOpponentCardIds { get; set; } = [];
+
     /// <summary>對手已證明是 NPC 的牌局在棋盤上畫出 Saucy 算出的下一步（自動出牌開或關都畫）；只畫、不出牌。預設關。</summary>
     public bool TriadMoveHint { get; set; }
 

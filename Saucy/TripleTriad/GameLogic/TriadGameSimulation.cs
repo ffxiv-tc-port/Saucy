@@ -319,7 +319,8 @@ public class TriadGameSimulation
                 gameState.state = ETriadGameState.InProgressBlue;
             }
 
-            bResult = (owner == ETriadCardOwner.Red) || !HasSpecialRule(ETriadGameSpecialMod.IgnoreOwnedCheck);
+            // 放下去了就是成功。IgnoreOwnedCheck（選拔）是賽前組牌的規則，拿它當結果會讓選拔對局搜尋不到任何一步。
+            bResult = true;
 
             var bAllowCombo = false;
             if ((modFeatures & TriadGameModifier.EFeature.CardPlaced) != 0)
