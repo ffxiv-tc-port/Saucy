@@ -46,6 +46,12 @@ public class Configuration : IPluginConfiguration
     /// <summary>手填的對手牌組（卡片 ID，最多 5 張），只給對玩家牌局的出牌提示用；空的＝用強卡池猜。</summary>
     public List<int> TriadPvpOpponentCardIds { get; set; } = [];
 
+    /// <summary>九宮幻卡大賽的選牌視窗框出平均最好的選法；只畫、不點選。預設關。</summary>
+    public bool TriadTournamentHint { get; set; }
+
+    /// <summary>最近一次完整讀到的大賽候選卡片 [組][選項][卡片 ID]；之後的對局拿來推對手可能的卡組。</summary>
+    public List<List<List<int>>> TriadTournamentGroups { get; set; } = [];
+
     /// <summary>對手已證明是 NPC 的牌局在棋盤上畫出 Saucy 算出的下一步（自動出牌開或關都畫）；只畫、不出牌。預設關。</summary>
     public bool TriadMoveHint { get; set; }
 

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 namespace Saucy.TripleTriad.GameLogic;
 
 /// <summary>交給背景的盤面：全部是複本或建好就不再改的物件，以「自己＝藍方」表示。</summary>
@@ -6,6 +8,9 @@ internal sealed class TriadPvPSolveRequest
 {
     public required TriadGameSimulationState State { get; init; }
     public required TriadGameSimulation Simulation { get; init; }
+
+    /// <summary>對手還可能拿著的牌（選拔候選的每種組合，合計最多 15 張）；空的＝直接用 <see cref="State"/> 裡的對手牌。</summary>
+    public IReadOnlyList<TriadDeckInstanceManual> Scenarios { get; init; } = [];
 
     /// <summary>對手落點只考慮這些牌（<see cref="TriadDeckInstanceScreen"/> 的索引位元）：純粹猜的牌不拿來說「對手會出這張」。</summary>
     public int ReplyCardMask { get; init; }
@@ -22,6 +27,7 @@ internal sealed record TriadPvPSolveResult(int CardIdx, int BoardIdx, float WinC
 internal sealed class TriadPvPSolver
 {
     private const int SingleRollouts = 2000;
+    private const int ScenarioRollouts = 300;
     private const int ReplyRollouts = 200;
     private const int BoardSize = TriadGameSimulationState.boardSizeSq;
 
@@ -39,7 +45,7 @@ internal sealed class TriadPvPSolver
         agent.IsStale = isStale;
         solver.simulation = request.Simulation;
 
-        var (cardIdx, boardIdx, winChance) = FindMove(request);
+        var (cardIdx, boardIdx, winChance) = FindMove(request, isStale);
         if (isStale())
         {
             return;
@@ -57,8 +63,44 @@ internal sealed class TriadPvPSolver
         publish(move with { ReplyDone = true, Reply = reply });
     }
 
-    private (int CardIdx, int BoardIdx, float WinChance) FindMove(TriadPvPSolveRequest request)
+    private (int CardIdx, int BoardIdx, float WinChance) FindMove(TriadPvPSolveRequest request, Func<bool> isStale)
     {
+        if (request.Scenarios.Count > 0)
+        {
+            agent!.Rollouts = ScenarioRollouts;
+            var scores = new float[TriadDeckInstance.maxAvailableCards * BoardSize];
+            var winChance = 0f;
+            foreach (var opponentDeck in request.Scenarios)
+            {
+                if (isStale())
+                {
+                    return (-1, -1, 0);
+                }
+
+                // 複製建構子會帶著 forcedCardIdx：每個情境都受同一張指定牌限制。
+                var state = new TriadGameSimulationState(request.State) { deckRed = opponentDeck.CreateCopy() };
+                if (solver!.FindNextMove(state, out var card, out var board, out var result))
+                {
+                    scores[(card * BoardSize) + board] += result.score;
+                    winChance += result.winChance;
+                }
+            }
+
+            var best = -1;
+            for (var idx = 0; idx < scores.Length; idx++)
+            {
+                if (scores[idx] > (best < 0 ? 0 : scores[best]))
+                {
+                    best = idx;
+                }
+            }
+
+            if (best >= 0)
+            {
+                return (best / BoardSize, best % BoardSize, winChance / request.Scenarios.Count);
+            }
+        }
+
         agent!.Rollouts = SingleRollouts;
         return solver!.FindNextMove(request.State, out var cardIdx, out var boardIdx, out var single)
             ? (cardIdx, boardIdx, single.winChance)
@@ -73,6 +115,13 @@ internal sealed class TriadPvPSolver
 
         // forcedCardIdx 是自己這一手的指定牌：輪到對手、以及之後自己的下一手都不受它限制。
         var afterMove = new TriadGameSimulationState(request.State);
+        var replyCards = request.ReplyCardMask;
+        if (request.Scenarios.Count > 0)
+        {
+            afterMove.deckRed = MergeScenarios(request.Scenarios);
+            replyCards = afterMove.deckRed.availableCardMask;
+        }
+
         simulation.PlaceCard(afterMove, cardIdx, afterMove.deckBlue, ETriadCardOwner.Blue, boardIdx);
         afterMove.forcedCardIdx = -1;
         if (afterMove.state != ETriadGameState.InProgressRed)
@@ -81,7 +130,7 @@ internal sealed class TriadPvPSolver
         }
 
         solver!.FindAvailableActions(afterMove, out var boardMask, out var cardMask);
-        cardMask &= request.ReplyCardMask;
+        cardMask &= replyCards;
         TriadPvPReply? best = null;
         var bestForMe = SolverResult.Zero;
         for (var card = 0; card < TriadDeckInstance.maxAvailableCards; card++)
@@ -115,6 +164,14 @@ internal sealed class TriadPvPSolver
         }
 
         return best;
+    }
+
+    // 還分不出是哪一副時，對手的回應從所有可能的牌裡找；每副都有的是確定牌，其餘當未知池。
+    private static TriadDeckInstanceManual MergeScenarios(IReadOnlyList<TriadDeckInstanceManual> scenarios)
+    {
+        var all = scenarios.SelectMany(scenario => scenario.deck.knownCards).Distinct().ToList();
+        var certain = all.Where(card => scenarios.All(scenario => scenario.deck.knownCards.Contains(card))).ToList();
+        return new(new TriadDeck(certain, [.. all.Except(certain)]));
     }
 
     /// <summary>

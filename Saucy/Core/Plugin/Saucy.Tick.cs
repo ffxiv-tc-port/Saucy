@@ -33,6 +33,7 @@ public sealed partial class Saucy
             uiReaderScheduler.Update(deltaSeconds);
             TriadPvPHintOverlay.Tick();
             TriadNpcMoveHintOverlay.Tick();
+            TriadTournamentHintOverlay.Tick();
             TriadBuddyImport.Tick();
             if (uiReaderPrep.HasMatchRequestUI || uiReaderPrep.HasDeckSelectionUI ||
                 TriadUiState.IsMatchRegistrationVisible() || TriadUiState.IsPrepDeckSelectVisible())

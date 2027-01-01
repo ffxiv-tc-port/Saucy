@@ -36,6 +36,9 @@ internal static unsafe class TriadHintDraw
         }
     }
 
+    /// <summary>螢幕座標的外框（不填色）。</summary>
+    public static void DrawOutline(Vector2 pos, Vector2 size, Vector4 rgba) => Outline((pos, size), 3f, rgba);
+
     private static AtkComponentBase* HandCard(AddonTripleTriad* addon, bool redHand, int cardIdx) =>
         redHand ? addon->RedDeck[cardIdx].CardDropControl : addon->BlueDeck[cardIdx].CardDropControl;
 

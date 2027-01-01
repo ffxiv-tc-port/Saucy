@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 namespace Saucy.TripleTriad.Hints;
@@ -29,13 +30,16 @@ internal static partial class TriadPvPHintOverlay
     private static TriadGameScreenMemory? memory;
     private static TriadNpc? opponent;
     private static int manualCardCount;
+    private static List<TriadCard>? ownDeck;
+    private static List<List<TriadCard>> draftDecks = [];
+    private static int draftDecksLeft;
     private static UIStateTriadGame? lastState;
     private static HintPhase phase;
     private static TriadSeat seat;
     private static bool? manualSeatIsRed;
     private static TriadPvPSolveResult? result;
     private static TriadCard? moveCard;
-    private static (TriadSeat Seat, int ManualCards)? loggedSetup;
+    private static (TriadSeat Seat, int ManualCards, int DraftDecks)? loggedSetup;
     private static bool tickFailureLogged;
     private static bool drawFailureLogged;
 
@@ -76,6 +80,7 @@ internal static partial class TriadPvPHintOverlay
     {
         SetPhase(HintPhase.Inactive);
         ForgetOpponent();
+        ownDeck = null;
         seat = default;
         manualSeatIsRed = null;
         loggedSetup = null;
@@ -129,6 +134,7 @@ internal static partial class TriadPvPHintOverlay
         {
             memory = null;
             opponent = null;
+            ownDeck = null;
         }
 
         seat = newSeat;
@@ -151,7 +157,10 @@ internal static partial class TriadPvPHintOverlay
         memory ??= new();
         if (opponent == null)
         {
-            var manualCards = TriadPvPOpponentDeck.ManualCards();
+            // 第一次輪到自己時手上還是完整的五張，用來認出這一局是不是剛讀到的大賽候選。
+            ownDeck ??= [.. screen.blueDeck.Where(card => card != null)];
+            draftDecks = TriadTournamentDecks.DecksForMatch(ownDeck);
+            var manualCards = draftDecks.Count > 0 ? [] : TriadPvPOpponentDeck.ManualCards();
             manualCardCount = manualCards.Count;
             opponent = TriadPvPOpponentDeck.Create(manualCards,
                 screen.blueDeck.Concat(screen.redDeck).Concat(screen.board).Where(card => card != null));
@@ -164,6 +173,8 @@ internal static partial class TriadPvPHintOverlay
             return;
         }
 
+        var remaining = DraftDecksLeft(screen);
+        draftDecksLeft = remaining.Count;
         LogSetup(state);
         var simulation = new TriadGameSimulation();
         simulation.DeepCopyModifiersFrom(memory.gameSolver.simulation);
@@ -171,10 +182,24 @@ internal static partial class TriadPvPHintOverlay
         {
             State = new(memory.gameState),
             Simulation = simulation,
+            Scenarios = [.. remaining.Select(cards => new TriadDeckInstanceManual(new TriadDeck(cards)))],
             ReplyCardMask = (1 << (memory.deckRed.cards.Length + opponent.Deck.knownCards.Count)) - 1
         };
         SetPhase(HintPhase.Solving);
         Worker.Submit(job => Solver.Solve(request, () => job.IsStale, job.Publish));
+    }
+
+    // 對手的手牌全部公開時就照畫面算，不需要猜卡組。
+    private static List<List<TriadCard>> DraftDecksLeft(TriadBoardScanner.GameState screen)
+    {
+        var hidden = TriadCardDB.Get().hiddenCard;
+        if (draftDecks.Count == 0 || !screen.redDeck.Contains(hidden))
+        {
+            return [];
+        }
+
+        var played = TriadTournamentDecks.PlayedByOpponent(screen.board.Where(card => card != null), ownDeck!, screen.blueDeck.Where(card => card != null));
+        return TriadTournamentDecks.Remaining(draftDecks, played, [.. screen.redDeck.Where(card => card != null && card != hidden)]);
     }
 
     // 認不出的卡會被解析成「沒有牌」，拿去算會得到看似正常的錯誤提示。
@@ -188,14 +213,14 @@ internal static partial class TriadPvPHintOverlay
 
     private static void LogSetup(UIStateTriadGame state)
     {
-        var setup = (seat, manualCardCount);
+        var setup = (seat, manualCardCount, draftDecks.Count);
         if (loggedSetup == setup)
         {
             return;
         }
 
         loggedSetup = setup;
-        Svc.Log.Information($"[TriadPvPHintOverlay] 座位={(seat.IsRed ? "紅" : "藍")} 依據={seat.Basis} 手填對手牌={manualCardCount} " +
+        Svc.Log.Information($"[TriadPvPHintOverlay] 座位={(seat.IsRed ? "紅" : "藍")} 依據={seat.Basis} 手填對手牌={manualCardCount} 大賽候選={draftDecks.Count} " +
                             $"move={state.move} isPlayerTurn={state.isPlayerTurn} PvP鈕={state.isPvP} 規則=[{string.Join(",", state.rules)}]");
     }
 

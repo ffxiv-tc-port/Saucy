@@ -100,6 +100,19 @@ internal static class TriadSettingsUi
             TriadPvpOpponentDeckUi.Draw();
         }
 
+        var tournamentHint = C.TriadTournamentHint;
+        if (ImGui.Checkbox("Deck suggestions in tournaments".Loc(), ref tournamentHint))
+        {
+            C.TriadTournamentHint = tournamentHint;
+            C.Save();
+        }
+
+        ImGui.SameLine();
+        ImGuiComponents.HelpMarker(
+            ("Off by default. In the tournament draft window, outlines the option in each of the three groups that does best on average against every deck " +
+            "that can be drafted from the same cards. It never clicks or confirms anything. If any card or rule cannot be read there is no suggestion. " +
+            "The chance to win comes from random play, so use it to compare picks, not as a prediction.").Loc());
+
         ImGui.Dummy(new(0, 4));
 
         SaucyTheme.DrawCard("Deck".Loc(), null, DrawDeckBody);

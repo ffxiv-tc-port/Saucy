@@ -12,10 +12,11 @@ public class TriadBuddyImportState
     public bool Stats { get; set; }
     public bool MoveHint { get; set; }
     public bool PvpOpponentCards { get; set; }
+    public bool TournamentGroups { get; set; }
 }
 
 /// <summary>
-/// 登入後一次性從 TriadBuddy 的設定檔匯入 NPC 戰績、「遊戲內出牌提示」開關與手填的對手牌組；每組各一個旗標，該組讀完整才設。
+/// 登入後一次性從 TriadBuddy 的設定檔匯入 NPC 戰績、「遊戲內出牌提示」開關、手填的對手牌組與大賽候選卡片；每組各一個旗標，該組讀完整才設。
 /// 只讀、不寫也不刪 TriadBuddy 的檔；檔案不在、讀不到或任何一筆解析失敗＝該組不動、不設旗標，下次載入再試。
 /// 戰績重疊的 NPC 逐欄取較大值：兩個插件同時開著時記的是同一批對局，相加會重複算。
 /// ShowSolverHintsInGame 只對應 NPC 提示 <see cref="Configuration.TriadMoveHint"/>，刻意不碰 PvP 提示（PvP 提示預設關是使用者裁定）。
@@ -37,7 +38,7 @@ internal static partial class TriadBuddyImport
         try
         {
             C.TriadBuddyImport ??= new();
-            if (C.TriadBuddyImport is not { Stats: true, MoveHint: true, PvpOpponentCards: true })
+            if (C.TriadBuddyImport is not { Stats: true, MoveHint: true, PvpOpponentCards: true, TournamentGroups: true })
             {
                 Run(C.TriadBuddyImport);
             }
@@ -117,6 +118,7 @@ internal static partial class TriadBuddyImport
         }
 
         changed |= ImportPvpOpponentCards(root, state, notices);
+        changed |= ImportTournamentGroups(root, state);
         if (changed)
         {
             C.Save();

@@ -117,12 +117,20 @@ internal static partial class TriadPvPHintOverlay
 
         if (ImGui.IsItemHovered())
         {
-            ImGui.SetTooltip("The answer that hurts you most if you play the suggested move. Only face-up cards and cards you entered are considered.".Loc());
+            ImGui.SetTooltip("The answer that hurts you most if you play the suggested move. Only face-up cards, cards you entered and tournament draft cards are considered.".Loc());
         }
     }
 
     private static void DrawDeckLine()
     {
+        if (draftDecks.Count > 0)
+        {
+            ImGui.TextDisabled(draftDecksLeft > 0
+                ? "Opponent deck: drafted from this tournament's cards, ?? possible decks left".Loc(draftDecksLeft)
+                : "Opponent deck: drafted from this tournament's cards".Loc());
+            return;
+        }
+
         ImGui.TextDisabled(manualCardCount > 0
             ? "Opponent deck: ?? cards you entered".Loc(manualCardCount)
             : "Opponent deck: unknown, guessed with strong cards".Loc());
