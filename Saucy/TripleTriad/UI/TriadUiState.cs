@@ -2,8 +2,18 @@ namespace Saucy.TripleTriad;
 
 internal static unsafe class TriadUiState
 {
-    public static bool IsBoardVisible() =>
-        TriadLocalClientStructs.TryGetBoard(out var _);
+    private static volatile bool boardVisibleSnapshot;
+
+    /// <summary>牌組最佳化會從背景執行緒呼叫：那裡只讀框架執行緒最近一次的結果，不碰原生視窗（RunBot 每幀都會更新）。</summary>
+    public static bool IsBoardVisible()
+    {
+        if (Svc.Framework.IsInFrameworkUpdateThread)
+        {
+            boardVisibleSnapshot = TriadLocalClientStructs.TryGetBoard(out var _);
+        }
+
+        return boardVisibleSnapshot;
+    }
 
     public static bool IsResultVisible() =>
         TriadLocalClientStructs.TryGetResult(out var _);
