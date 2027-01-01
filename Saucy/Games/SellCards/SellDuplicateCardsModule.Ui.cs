@@ -15,7 +15,7 @@ public sealed unsafe partial class SellDuplicateCardsModule
         if (GetExchangeAddon() == null)
         {
             windowOpen = false;
-            windowRows = null;
+            window = null;
             return;
         }
 
@@ -91,7 +91,7 @@ public sealed unsafe partial class SellDuplicateCardsModule
             TcUi.HoverTip("讀不到你的幻卡牌組，所以沒辦法標出牌組用卡，也不會替你送出。");
         }
 
-        if (windowOpen && windowRows == null)
+        if (windowOpen && window == null)
         {
             SaucyTheme.TextWarning("「幻卡回收」視窗的清單：?");
             TcUi.HoverTip("視窗開著但內容讀不出來，所以不會替你送出。請在遊戲視窗自己點。");

@@ -1,10 +1,10 @@
+using Dalamud;
 using ECommons.Automation;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using Saucy.Framework;
 using Saucy.IPC;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using static ECommons.GenericHelpers;
 using ValueType = FFXIVClientStructs.FFXIV.Component.GUI.ValueType;
@@ -24,13 +24,14 @@ public sealed unsafe partial class SellDuplicateCardsModule : Module
     private const int RefreshIntervalMs = 500;
     private const int ConfirmWaitMs = 5000;
 
-    // 視窗代理人的欄位：列資料、排序後的列號表、總列數。代理人本體 0x88 位元組。
+    // 視窗代理人的欄位：列資料（每筆開頭是道具編號）、列號 → 資料序號的排序表、總列數。
     private const int AgentRowsOffset = 0x68;
     private const int AgentOrderOffset = 0x70;
     private const int AgentRowCountOffset = 0x78;
+    private const int AgentRowSize = 0x98;
 
     private readonly SellCardInventory inventory = new();
-    private List<SellWindowRow>? windowRows;
+    private SellWindow? window;
     private bool windowOpen;
     private bool confirmOpen;
     private long lastRefreshTick = long.MinValue;
@@ -62,7 +63,7 @@ public sealed unsafe partial class SellDuplicateCardsModule : Module
         Svc.PluginInterface.UiBuilder.Draw -= DrawOverlay;
         UnsubscribeUpdate();
         inventory.Clear();
-        windowRows = null;
+        window = null;
         windowOpen = false;
         confirmOpen = false;
         lastRefreshTick = long.MinValue;
@@ -123,11 +124,19 @@ public sealed unsafe partial class SellDuplicateCardsModule : Module
         }
 
         var addon = GetExchangeAddon();
-        var row = windowRows!.First(x => x.ItemId == itemId).Index;
-        if (addon == null || !AgentHasRow(addon, row) ||
-            !AddonPressGuard.TryBeginPress(AddonName, addon, $"row|{row}", AddonPressGuard.RoutineRePressEscapeFrames))
+        var target = window!.Rows.First(x => x.ItemId == itemId);
+        var row = target.Index;
+        var check = addon == null ? SellTargetCheck.AgentUnreadable : CheckTarget(addon, window.Total, target);
+        if (check != SellTargetCheck.Match)
         {
-            SetResult($"沒有送出「{card.Name}」：「幻卡回收」視窗正在更新或關閉，請再按一次", true);
+            SetResult($"沒有送出「{card.Name}」：遊戲內部的清單和視窗對不上，可能正在更新，請再按一次。" +
+                      "一直這樣就是遊戲改版後還沒支援，請在遊戲視窗自己點", true);
+            return;
+        }
+
+        if (!AddonPressGuard.TryBeginPress(AddonName, addon, $"row|{row}", AddonPressGuard.RoutineRePressEscapeFrames))
+        {
+            SetResult($"沒有送出「{card.Name}」：剛剛才按過同一列，請稍後再按一次", true);
             return;
         }
 
@@ -154,8 +163,8 @@ public sealed unsafe partial class SellDuplicateCardsModule : Module
         Busy: confirmOpen || pendingItemId != 0 || awaitingConfirm != null,
         BagReadable: inventory.BagReadable,
         DecksReadable: inventory.DecksReadable,
-        WindowReadable: windowRows != null,
-        Listed: windowRows?.Exists(x => x.ItemId == card.ItemId) == true,
+        WindowReadable: window != null,
+        Listed: window?.Rows.Exists(x => x.ItemId == card.ItemId) == true,
         InDeck: !string.IsNullOrEmpty(card.Decks),
         Held: card.Bag,
         KeepAtLeast: KeepAtLeast));
@@ -174,30 +183,44 @@ public sealed unsafe partial class SellDuplicateCardsModule : Module
 
         lastRefreshTick = now;
         inventory.Scan();
-        windowRows = addon == null ? null : ReadWindowRows(addon);
+        window = addon == null ? null : ReadWindow(addon);
     }
 
-    private static List<SellWindowRow>? ReadWindowRows(AtkUnitBase* addon)
+    private static SellWindow? ReadWindow(AtkUnitBase* addon)
     {
         var values = addon->AtkValues;
         return values == null ? null : SellWindowLayout.Parse(addon->AtkValuesCount,
             i => values[i].Type == ValueType.UInt ? values[i].UInt : null);
     }
 
-    /// <summary>代理人還握著清單、而且這一列存在。視窗關閉中清單會先被釋放，那時送出會讓遊戲讀到空指標。</summary>
-    private static bool AgentHasRow(AtkUnitBase* addon, int row)
+    /// <summary>核對視窗那一列與代理人的清單。一律用 SafeMemory 讀：欄位搬家時讀到的假指標只會讀取失敗，不會讓遊戲崩潰。</summary>
+    private SellTargetCheck CheckTarget(AtkUnitBase* addon, uint windowTotal, SellWindowRow target)
     {
         var module = AgentModule.Instance();
         var agent = module == null ? null : module->GetAgentByInternalId(AgentId.TripleTriadCoinExchange);
         if (agent == null || !agent->IsAgentActive() || agent->AddonId != addon->Id)
         {
-            return false;
+            Log("核對清單：視窗代理人不在或不是這個視窗");
+            return SellTargetCheck.AgentUnreadable;
         }
 
-        var raw = (byte*)agent;
-        return *(void**)(raw + AgentRowsOffset) != null && *(void**)(raw + AgentOrderOffset) != null &&
-               (uint)row < *(uint*)(raw + AgentRowCountOffset);
+        var at = (nint)agent;
+        var agentTotal = ReadUInt(at + AgentRowCountOffset);
+        var check = SellTargetGate.Verify(windowTotal, target, agentTotal,
+            index => SafeMemory.Read<nint>(at + AgentOrderOffset, out var order) && order != 0
+                ? ReadUInt(order + (nint)index * sizeof(uint)) : null,
+            entry => SafeMemory.Read<nint>(at + AgentRowsOffset, out var rows) && rows != 0
+                ? ReadUInt(rows + (nint)entry * AgentRowSize) : null);
+        if (check != SellTargetCheck.Match)
+        {
+            Log($"核對清單不符（{check}）：視窗總列數 {windowTotal}、代理人總列數 {agentTotal?.ToString() ?? "?"}、" +
+                $"列號 {target.Index}、道具 {target.ItemId}");
+        }
+
+        return check;
     }
+
+    private static uint? ReadUInt(nint address) => SafeMemory.Read<uint>(address, out var value) ? value : null;
 
     private static bool IsConfirmOpen()
     {
