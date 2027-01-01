@@ -26,6 +26,9 @@ internal static class YesAlready
     /// <summary>YesAlready 依目標名稱規則翻 Talk 對話框的那個功能（它的類別簡名）；它在 Talk 的 PostUpdate 每幀判斷。</summary>
     private const string TalkFeature = "Talk";
 
+    /// <summary>YesAlready 把幻卡回收張數拉滿並按「回收」的那個功能（它的類別簡名）；它在確認框 PostSetup 當下就按。</summary>
+    private const string ShopCardDialogFeature = "ShopCardDialog";
+
     private static ICallGateSubscriber<string, int, bool>? pauseBotherSubscriber;
 
     /// <summary>不寫結果 log 的呼叫端，回 false 時每個功能只寫一次。</summary>
@@ -53,6 +56,10 @@ internal static class YesAlready
     /// <summary>同 <see cref="TryPauseListSelection"/>，對象換成 SelectYesno 確認框；要在確認框出現<b>之前</b>呼叫才有用。</summary>
     public static bool TryPauseSelectYesno(int milliseconds) =>
         TryPauseFeature(SelectYesnoFeature, "是／否確認框", milliseconds);
+
+    /// <summary>同 <see cref="TryPauseListSelection"/>，對象換成幻卡回收確認框；要在確認框出現<b>之前</b>呼叫才有用。</summary>
+    public static bool TryPauseShopCardDialog(int milliseconds) =>
+        TryPauseFeature(ShopCardDialogFeature, "幻卡回收確認框", milliseconds);
 
     /// <summary>同 <see cref="TryPauseListSelection"/>，對象換成 Talk 對話框；它每幀都判斷，所以要在按之前、而且持續續期。</summary>
     /// <param name="logOutcome">false＝不寫結果 log（每幾百毫秒續期一次的呼叫端自己決定何時寫）。</param>

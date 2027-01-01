@@ -183,6 +183,10 @@ public class Configuration : IPluginConfiguration
 
     public const int SellCardsMaxKeepAtLeast = 10;
 
+    /// <summary>重複幻卡：清單每一列顯示「送出」按鈕，按一下替使用者在「幻卡回收」視窗點選那張卡；確認框仍由使用者自己按。
+    /// false（預設）＝只顯示清單。</summary>
+    public bool SellCardsSendButton { get; set; } = false;
+
     /// <summary>孤樹無援（陸行鳥廣場伐木機台）自動遊玩設定。只在 OutOnALimb 模組啟用時生效。</summary>
     public OutOnALimb.LimbSettings OutOnALimb { get; set; } = new();
 

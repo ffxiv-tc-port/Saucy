@@ -413,7 +413,7 @@ public unsafe partial class PluginUI
 
     private static void DrawSellCardsPanel()
     {
-        DrawPanelHeader("快速賣重複卡", "九宮幻卡交換 MGP 輔助");
+        DrawPanelHeader("快速賣重複卡", "九宮幻卡回收輔助");
         var enabled = C.IsModuleEnabled(ModuleNames.SellDuplicateCards);
         if (ImGui.Checkbox("啟用##SellCards", ref enabled))
         {
@@ -421,13 +421,16 @@ public unsafe partial class PluginUI
             C.Save();
         }
 
-        SaucyTheme.HelpFold("啟用後，開啟九宮幻卡的「幻卡交換」視窗時，會另外顯示一個小視窗，把你持有重複、" +
-                            "可換 MGP 的卡整理出來（依單張 MGP 價值排序，並標出目前用於牌組的卡）。" +
-                            "未啟用時不會顯示任何東西。");
+        SaucyTheme.HelpFold("列出背包和陸行鳥鞍囊裡多出來的幻卡、可以換多少金碟幣，並標出牌組用到的卡。" +
+                            "這一頁隨時看得到；遊戲的「幻卡回收」視窗開著時，旁邊也會顯示同一份清單。");
 
-        if (enabled)
+        if (!enabled)
         {
-            using var indent = ImRaii.PushIndent();
+            return;
+        }
+
+        using (ImRaii.PushIndent())
+        {
             var keep = C.SellCardsKeepAtLeast;
             ImGui.SetNextItemWidth(220f.Scale());
             if (ImGui.SliderInt("每種卡至少保留##SellCardsKeepAtLeast", ref keep, 0, Configuration.SellCardsMaxKeepAtLeast))
@@ -435,21 +438,30 @@ public unsafe partial class PluginUI
                 C.SellCardsKeepAtLeast = Math.Clamp(keep, 0, Configuration.SellCardsMaxKeepAtLeast);
             }
             ImGuiLayout.SaveConfigWhenEditEnds();
-            if (TcUi.Hovered())
+            TcUi.HoverTip("背包裡超過這個張數的才算「可回收」。預設 1。");
+
+            var send = C.SellCardsSendButton;
+            if (ImGui.Checkbox("顯示「送出」按鈕##SellCardsSendButton", ref send))
             {
-                TcUi.Tooltip("保底值：只有持有數超過這個張數的卡才會被列為「可賣」，\n" +
-                             "確保每種卡（含牌組用的那張）至少留下這麼多張。預設 1。");
+                C.SellCardsSendButton = send;
+                C.Save();
             }
+            TcUi.HoverTip("清單每一列多一顆「送出」：「幻卡回收」視窗開著時按一下，就替你點選那張卡、叫出遊戲的回收確認框。\n" +
+                          "張數和「回收」永遠由你自己按，也不會自動送下一張。\n" +
+                          "牌組用到的卡、沒有超過保留張數的卡不能送。\n" +
+                          "YesAlready 若開了自動確認幻卡回收，送出前會請它暫停幾秒；你自己在遊戲視窗點卡時不受影響。");
         }
 
         ImGui.Dummy(new(0, 4));
-        SaucyTheme.TextError("●");
-        ImGui.SameLine();
-        SaucyTheme.TextMuted("這個模組只顯示，不會替你賣卡：選取、交換、確認三步全部由你在遊戲原生視窗自己按下。" +
-                             "不注入按鈕、不送 callback、不發封包——只讀取交換視窗上本來就顯示給你看的卡片清單。");
-
         var module = global::Saucy.Saucy.ModuleManager.GetModule<global::Saucy.SellCards.SellDuplicateCardsModule>();
-        SaucyTheme.TextMuted($"狀態：{(module == null ? "模組未載入" : enabled ? module.LastAction : "未啟用")}");
+        if (module is not { IsEnabled: true })
+        {
+            SaucyTheme.TextMuted("狀態：模組未載入");
+            return;
+        }
+
+        module.DrawCardList();
+        SaucyTheme.TextMuted($"狀態：{module.LastAction}");
     }
 
     private static BannerInfo BuildBannerInfo()
